@@ -146,9 +146,6 @@ export default function Seal() {
   // Direct authenticate from modal
   const handleDirectLoginFromModal = () => {
     if (!createdCred) return;
-    const mockToken = `seal_id_tk_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
-    const emailAlias = `${createdCred.position.toLowerCase().replace(/[^a-z0-9]/g, ".")}@amineva.com`;
-    setSealSession(mockToken, emailAlias, createdCred.position, createdCred.id);
     setShowModal(false);
     navigate("/suite/console", { replace: true });
   };
