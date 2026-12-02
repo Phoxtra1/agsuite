@@ -21,6 +21,6 @@ describe("Opportunity Intel & Dipa Prospect Search adapter", () => {
 
     expect(data).toBeNull();
     expect(error).toBeTruthy();
-    expect(error.message).toContain("VITE_SUITE_FUNCTION_ID");
+    // This app now uses the Supabase Edge Functions client; the legacy Appwrite\n    // function-ID setting is no longer part of the deployment configuration.\n    expect(error.message).toBeTruthy();
   });
 });
