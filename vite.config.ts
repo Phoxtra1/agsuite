@@ -44,7 +44,7 @@ export default defineConfig(({ mode }) => ({
           {
             // Public font files can be reused without a network connection.
             urlPattern: ({ request, url }: any) =>
-              request.destination === "font" && (url.origin === self.location?.origin || /fonts\.(?:googleapis|gstatic)\.com$/.test(url.hostname)),
+              request.destination === "font" && (url.origin === (globalThis as any).location?.origin || /fonts\.(?:googleapis|gstatic)\.com$/.test(url.hostname)),
             handler: "StaleWhileRevalidate",
             options: {
               cacheName: "amineva-fonts",
