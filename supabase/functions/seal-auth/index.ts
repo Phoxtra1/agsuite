@@ -36,7 +36,7 @@ const rand = (n: number) => { const c = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; cons
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status") }),
-  z.object({ action: z.literal("login"), id: z.string().trim().min(3).max(40), pin: z.string().regex(/^\d{4,12}$/) }),
+  z.object({ action: z.literal("login"), id: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{3,40}$/), pin: z.string().regex(/^\d{4,12}$/) }),
   z.object({ action: z.literal("create"), position: z.string().trim().max(120).optional(), pin: z.string().regex(/^\d{4,12}$/), token: z.string().optional() }),
   z.object({ action: z.literal("session"), token: z.string() }),
   z.object({ action: z.literal("product_upsert"), token: z.string(), product: z.object({ id: z.string().min(1).max(80), name: z.string().min(1).max(200), short_name: z.string().max(120).nullable().optional(), description: z.string().max(2000).nullable().optional(), status: z.string().max(40), url: z.string().max(500).nullable().optional(), admin_url: z.string().max(500).nullable().optional(), category: z.string().max(120).nullable().optional(), sort_order: z.number().int(), is_public: z.boolean().optional(), is_external: z.boolean().optional(), product_type: z.string().max(40) }) }),

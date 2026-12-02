@@ -1,10 +1,8 @@
 // src/data/products.ts
-import { databases, APPWRITE_DB_ID } from "@/lib/appwrite";
-import { ID, Query } from "appwrite";
+import { supabase } from "@/integrations/supabase/client";
+import { getSealToken } from "@/lib/sealAuth";
 import type { ProductData } from "@/types/product";
 
-const DB_ID = APPWRITE_DB_ID;
-const PRODUCTS_COLLECTION_ID = "products";
 
 export const DEFAULT_ADMIN_PRODUCTS: ProductData[] = [
   { id: "agis", name: "AGIS Intelligence", shortName: "AGIS", description: "Enterprise spatial & data analytics portal", status: "live", adminUrl: "https://agis.amineva.com", order: 1, isPublic: true },
@@ -83,141 +81,42 @@ function productToDocPayload(product: ProductData) {
   };
 }
 
-function withTimeout<T>(promise: Promise<T>, ms = 800): Promise<T> {
-  let timeoutId: ReturnType<typeof setTimeout>;
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => reject(new Error("Timeout")), ms);
-  });
-  return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timeoutId));
+async function callAdmin(body: Record<string, unknown>): Promise<boolean> {
+  const token = getSealToken();
+  if (!token) throw new Error("Sign in as an administrator to save changes.");
+  const { data, error } = await supabase.functions.invoke("seal-auth", { body: { ...body, token } });
+  if (error || !data?.ok) {
+    let message = "Could not save to the server.";
+    try { const ctx = await (error as any)?.context?.json?.(); if (ctx?.error) message = ctx.error; } catch { /* keep default */ }
+    throw new Error(data?.error || message);
+  }
+  return true;
 }
 
+/** Server is the source of truth; the local copy is only a fast first paint. */
 export async function fetchAdminProducts(): Promise<ProductData[]> {
-  const deleted = new Set([...readIds(deletedKey), "workspace"]);
-  const cached = readLocal().filter((product) => !deleted.has(product.id));
-
-  try {
-    let documents: any[] = [];
-    try {
-      const response = await withTimeout(databases.listDocuments(DB_ID, PRODUCTS_COLLECTION_ID, [
-        Query.equal("product_type", "admin"),
-        Query.limit(100),
-      ]));
-      documents = response.documents;
-    } catch {
-      try {
-        const response = await withTimeout(databases.listDocuments(DB_ID, PRODUCTS_COLLECTION_ID, [Query.limit(100)]));
-        documents = response.documents.filter((doc: any) => doc.product_type === "admin" || !doc.product_type);
-      } catch {
-        documents = [];
-      }
-    }
-
-    if (documents.length === 0) {
-      if (cached.length > 0) return cached;
-      await seedDefaults(DEFAULT_ADMIN_PRODUCTS);
-      return cached;
-    }
-
-    const cachedById = new Map(cached.map((product) => [product.id, product]));
-    const merged = new Map<string, ProductData>();
-    documents.map(docToProduct).forEach((product) => {
-      const localProduct = cachedById.get(product.id);
-      merged.set(product.id, localProduct ? { ...product, ...localProduct } : product);
-    });
-    cached.forEach((product) => {
-      if (!merged.has(product.id)) merged.set(product.id, product);
-    });
-    deleted.forEach((id) => merged.delete(id));
-
-    const result = Array.from(merged.values()).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-    writeLocal(result);
-    return result;
-  } catch (error) {
-    console.warn("[Appwrite Products] Using cached admin products due to fetch error:", error);
-    return cached;
-  }
+  const { data, error } = await supabase.from("products").select("*").eq("product_type", "admin").order("sort_order");
+  if (error || !data) return readLocal();
+  const result = data.map(docToProduct);
+  writeLocal(result);
+  return result;
 }
 
+/** Saves to Lovable Cloud through the admin service; throws when the server rejects it. */
 export async function upsertProduct(product: ProductData): Promise<boolean> {
-  const products = readLocal();
-  const index = products.findIndex((item) => item.id === product.id);
-  const updated = [...products];
-  if (index >= 0) updated[index] = product;
-  else updated.push(product);
-  writeLocal(updated);
-
-  writeIds(deletedKey, readIds(deletedKey).filter((id) => id !== product.id));
-  writeIds(pendingKey, Array.from(new Set([...readIds(pendingKey), product.id])));
+  const p = productToDocPayload(product);
+  await callAdmin({ action: "product_upsert", product: { ...p, short_name: p.short_name || null, description: p.description || null, url: p.url || null, admin_url: p.admin_url || null, category: null } });
+  const list = readLocal().filter((item) => item.id !== product.id);
+  writeLocal([...list, product].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
   notifyProductsUpdated();
-
-  const payload = productToDocPayload(product);
-  try {
-    let documentId: string | null = null;
-    try {
-      const existing = await withTimeout(databases.listDocuments(DB_ID, PRODUCTS_COLLECTION_ID, [
-        Query.equal("id", product.id),
-        Query.equal("product_type", "admin"),
-        Query.limit(1),
-      ]));
-      if (existing.documents.length > 0) documentId = existing.documents[0].$id;
-    } catch {
-      try {
-        const all = await withTimeout(databases.listDocuments(DB_ID, PRODUCTS_COLLECTION_ID, [Query.limit(100)]));
-        const match = all.documents.find((doc: any) =>
-          (doc.id === product.id || doc.$id === product.id) && (doc.product_type === "admin" || !doc.product_type)
-        );
-        if (match) documentId = match.$id;
-      } catch {}
-    }
-
-    if (documentId) {
-      await withTimeout(databases.updateDocument(DB_ID, PRODUCTS_COLLECTION_ID, documentId, payload));
-    } else {
-      await withTimeout(databases.createDocument(DB_ID, PRODUCTS_COLLECTION_ID, ID.unique(), payload));
-    }
-    writeIds(pendingKey, readIds(pendingKey).filter((id) => id !== product.id));
-    return true;
-  } catch (error) {
-    console.warn("[Appwrite Products] Appwrite upsert deferred, saved locally:", error);
-    return true;
-  }
+  return true;
 }
 
 export async function deleteProduct(id: string): Promise<boolean> {
+  await callAdmin({ action: "product_delete", id });
   writeLocal(readLocal().filter((product) => product.id !== id));
-  writeIds(deletedKey, Array.from(new Set([...readIds(deletedKey), id])));
   notifyProductsUpdated();
-
-  try {
-    let documentId: string | null = null;
-    try {
-      const existing = await databases.listDocuments(DB_ID, PRODUCTS_COLLECTION_ID, [
-        Query.equal("id", id),
-        Query.equal("product_type", "admin"),
-        Query.limit(1),
-      ]);
-      if (existing.documents.length > 0) documentId = existing.documents[0].$id;
-    } catch {
-      const all = await databases.listDocuments(DB_ID, PRODUCTS_COLLECTION_ID, [Query.limit(100)]);
-      const match = all.documents.find((doc: any) =>
-        (doc.id === id || doc.$id === id) && (doc.product_type === "admin" || !doc.product_type)
-      );
-      if (match) documentId = match.$id;
-    }
-    if (documentId) await databases.deleteDocument(DB_ID, PRODUCTS_COLLECTION_ID, documentId);
-    return true;
-  } catch (error) {
-    console.warn("[Appwrite Products] Appwrite delete deferred, deleted locally:", error);
-    return true;
-  }
-}
-
-async function seedDefaults(products: ProductData[]) {
-  try {
-    for (const product of products) {
-      await databases.createDocument(DB_ID, PRODUCTS_COLLECTION_ID, ID.unique(), productToDocPayload(product)).catch(() => null);
-    }
-  } catch {}
+  return true;
 }
 
 export function loadAdminProducts(): ProductData[] {
