@@ -27,7 +27,8 @@ export const mockSealSupabase = {
       }
       if (body.action === "login") {
         const credential = state.credentials.find((c) => c.id === String(body.id).toUpperCase() || c.recoveryId === String(body.id).toUpperCase());
-        if (!credential || credential.pin !== body.pin) return { data: { error: "Unrecognised Admin ID or PIN." }, error: null };
+        if (!credential) return { data: { error: "Unrecognised Admin ID or PIN." }, error: null };
+        if (credential.pin !== body.pin) return { data: { error: "Incorrect PIN." }, error: null };
         return { data: { token: credential.token, credential: { id: credential.id, recoveryId: credential.recoveryId, position: credential.position, createdAt: credential.createdAt } }, error: null };
       }
       if (body.action === "session") {
