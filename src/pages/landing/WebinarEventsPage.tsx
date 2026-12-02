@@ -31,11 +31,7 @@ export default function WebinarEventsPage() {
                   <div className="mt-5 flex items-center gap-2 text-sm font-medium text-foreground"><CalendarDays className="h-4 w-4 text-amber-600 dark:text-amber-400" />{event.eventDate}</div>
                   <div className="mt-auto pt-7">
                     <div className="grid gap-3">
-                      {canRegister ? (
-                        <a href={event.registrationUrl} target="_blank" rel="noreferrer" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 py-3 text-sm font-extrabold text-slate-950 transition hover:bg-amber-300">Register Now</a>
-                      ) : (
-                        <button type="button" disabled title="Registration is not currently open." className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-amber-400/70 px-4 py-3 text-sm font-extrabold text-slate-950/80">Register Now</button>
-                      )}
+                      <button type="button" disabled aria-disabled="true" title="Registration is temporarily unavailable." className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-amber-400/70 px-4 py-3 text-sm font-extrabold text-slate-950/80">Register Now</button>
                       <Link to={programPath} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border px-4 py-3 text-sm font-semibold transition hover:border-primary/50 hover:bg-muted">View Program <ArrowRight className="h-4 w-4" /></Link>
                     </div>
                   </div>
