@@ -1,4 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import { mockSealSupabase, resetSealMock } from "@/test/mocks/sealSupabaseClient";
+vi.mock("@/integrations/supabase/client", () => ({ supabase: mockSealSupabase }));
 
 // Keep Seal authentication verification deterministic and independent of live Appwrite.
 vi.mock("@/lib/appwrite", () => ({
@@ -83,6 +85,7 @@ import { supabase } from "@/integrations/appwrite/client";
 
 describe("Verification of Seal Admin Persistence & Workspace User Isolation", () => {
   beforeEach(() => {
+    resetSealMock();
     localStorage.clear();
     sessionStorage.clear();
     clearSealSession();
