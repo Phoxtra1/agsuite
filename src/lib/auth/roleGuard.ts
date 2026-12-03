@@ -148,7 +148,7 @@ export function getDashboardForRole(product: string, role?: string | null): stri
       return 'https://agro.amineva.com';
 
     case 'datalens':
-      return 'https://datalens.amineva.com';
+      return 'https://dl.amineva.com';
 
     case 'abi':
       return 'https://abi.amineva.com';
