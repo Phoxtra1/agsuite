@@ -10,7 +10,7 @@ export const DEFAULT_ADMIN_PRODUCTS: ProductData[] = [
   { id: "aminevaops", name: "Sikasɛm Financial Ops", shortName: "Sikasɛm", description: "Financial management and operational accounting", status: "live", adminUrl: "https://ops.amineva.com", order: 3, isPublic: true },
   { id: "agroclimate", name: "AgroClimate", shortName: "AgroClimate", description: "Agricultural climate intelligence & harvest telemetry", status: "live", adminUrl: "https://agro.amineva.com", order: 5, isPublic: true },
   { id: "adesua", name: "Adesua Career Intel", shortName: "Adesua", description: "Career development & professional pathways platform", status: "live", adminUrl: "https://as.amineva.com", order: 6, isPublic: true },
-  { id: "datalens", name: "DataLens", shortName: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", status: "live", url: "https://dl.amiva.com", adminUrl: "https://dl.amiva.com", order: 7, isPublic: true, isExternal: true },
+  { id: "datalens", name: "DataLens", shortName: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", status: "live", url: "https://dl.amineva.com", adminUrl: "https://dl.amineva.com", order: 7, isPublic: true, isExternal: true },
 ];
 
 const LOCAL_ADMIN_KEY = "amineva_admin_products_v8";
@@ -101,7 +101,7 @@ export async function fetchAdminProducts(): Promise<ProductData[]> {
     const product = docToProduct(doc);
     // Keep the Data Lens card pointed at its current external application.
     return product.id === "datalens"
-      ? { ...product, name: "DataLens", shortName: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", url: "https://dl.amiva.com", adminUrl: "https://dl.amiva.com", isExternal: true }
+      ? { ...product, name: "DataLens", shortName: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", url: "https://dl.amineva.com", adminUrl: "https://dl.amineva.com", isExternal: true }
       : product;
   });
   writeLocal(result);
