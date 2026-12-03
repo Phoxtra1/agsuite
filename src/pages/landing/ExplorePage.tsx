@@ -21,7 +21,7 @@ const products: Product[] = [
   { name: "Info Solutions", description: "Discover information. Access professional services.", group: "Information", icon: Compass, status: "live", href: "https://info.amineva.com", external: true },
   { name: "Career & Education", description: "Explore pathways, learning and opportunity.", group: "People", image: "/adesua.png", status: "live", href: "/explore/career-education" },
   { name: "AgroClimate", description: "Agriculture and climate intelligence.", group: "Agriculture", image: "/agroclimate.png", status: "live", href: "https://agro.amineva.com", external: true },
-  { name: "DataLens", description: "Cloud and IT infrastructure management.", group: "Cloud & IT Infrastructure Management", image: "/datalens.png", status: "live", href: "https://citis.amineva.com", external: true },
+  { name: "Deterence", description: "Digital security auditing and intelligence for continuous monitoring of authorised websites, online services, devices and enterprise systems. Detect and investigate suspicious activity, attempted intrusions and security events across connected infrastructure.", group: "Cybersecurity", image: "/datalens.png", status: "live", href: "https://dl.amineva.com", external: true },
   { name: "Sikasem", description: "Financial operations and management.", group: "Finance", image: "/sikasem.png", status: "live", href: "https://ops.amineva.com", external: true },
   { name: "Inventra", description: "Inventory and sales management.", group: "Business", image: "/inventra.png", status: "live", href: "https://stock.amineva.com", external: true },
   { name: "Dipa", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "live", href: "https://ode.amineva.com", external: true },
@@ -32,7 +32,7 @@ const careerOptions: Product[] = [
   { name: "Adesua", description: "Learning and practical education.", group: "Education", image: "/adesua.png", status: "live", href: "https://as.amineva.com", external: true },
 ];
 
-const filters = ["All", "Business", "People", "Intelligence", "Agriculture", "Finance", "Information", "Cloud & IT Infrastructure Management", "Productivity"];
+const filters = ["All", "Business", "People", "Intelligence", "Agriculture", "Finance", "Information", "Cloud & IT Infrastructure Management", "Cybersecurity", "Productivity"];
 
 function ProductCard({ product, index, showDescription = true, showGroup = false }: { product: Product; index: number; showDescription?: boolean; showGroup?: boolean }) {
   const Icon = product.icon;
