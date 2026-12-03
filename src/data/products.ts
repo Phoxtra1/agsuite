@@ -10,7 +10,7 @@ export const DEFAULT_ADMIN_PRODUCTS: ProductData[] = [
   { id: "aminevaops", name: "Sikasɛm Financial Ops", shortName: "Sikasɛm", description: "Financial management and operational accounting", status: "live", adminUrl: "https://ops.amineva.com", order: 3, isPublic: true },
   { id: "agroclimate", name: "AgroClimate", shortName: "AgroClimate", description: "Agricultural climate intelligence & harvest telemetry", status: "live", adminUrl: "https://agro.amineva.com", order: 5, isPublic: true },
   { id: "adesua", name: "Adesua Career Intel", shortName: "Adesua", description: "Career development & professional pathways platform", status: "live", adminUrl: "https://as.amineva.com", order: 6, isPublic: true },
-  { id: "datalens", name: "Info Services", shortName: "Info Services", description: "Information research, verification, analysis and professional reporting", status: "live", adminUrl: "/explainer/info-services", order: 7, isPublic: true },
+  { id: "datalens", name: "Info Services", shortName: "Info Services", description: "Cyber Security", status: "live", url: "https://dl.amineva.com", adminUrl: "https://dl.amineva.com", order: 7, isPublic: true, isExternal: true },
 ];
 
 const LOCAL_ADMIN_KEY = "amineva_admin_products_v8";
@@ -97,7 +97,13 @@ async function callAdmin(body: Record<string, unknown>): Promise<boolean> {
 export async function fetchAdminProducts(): Promise<ProductData[]> {
   const { data, error } = await supabase.from("products").select("*").eq("product_type", "admin").order("sort_order");
   if (error || !data) return readLocal();
-  const result = data.map(docToProduct);
+  const result = data.map((doc) => {
+    const product = docToProduct(doc);
+    // Keep the Data Lens card pointed at its current external application.
+    return product.id === "datalens"
+      ? { ...product, description: "Cyber Security", url: "https://dl.amineva.com", adminUrl: "https://dl.amineva.com", isExternal: true }
+      : product;
+  });
   writeLocal(result);
   return result;
 }
