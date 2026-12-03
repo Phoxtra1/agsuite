@@ -8,27 +8,36 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+  workflow_run:
+    workflows:
+      - Repair npm lockfile
+    types:
+      - completed
 
 permissions:
   contents: read
 
 concurrency:
-  group: verify-${{ github.ref }}
+  group: verify-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 jobs:
   build-and-test:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out latest default-branch code after lockfile repair
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && 'main' || github.sha }}
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
-      - name: Install locked dependencies
-        run: npm ci
+      - name: Verify package manifest and lockfile are synchronized
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Install Deno for Edge Function validation
         run: curl -fsSL https://deno.land/install.sh | sh
       - name: Type-check authenticated device ingestion function
