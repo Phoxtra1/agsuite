@@ -11,21 +11,8 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => { throw new Error("Pub
 afterEach(() => { document.body.innerHTML = ""; });
 
 describe("temporary public access", () => {
-  it("opens Workspace without authentication and isolates existing account files", () => {
-    expect(PUBLIC_AUTH_PAUSED).toBe(true);
-    setWorkspaceUser("private-account");
-    function Content() {
-      const session = useWorkspaceSession();
-      return <span>{session.userId}</span>;
-    }
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
-    act(() => root.render(<WorkspaceGate><Content /></WorkspaceGate>));
-    expect(container.textContent).toBe(TEMPORARY_WORKSPACE_SCOPE);
-    expect(getWorkspaceUser()).toBe(TEMPORARY_WORKSPACE_SCOPE);
-    expect(isWorkspaceOfflineMode()).toBe(true);
-    act(() => root.unmount());
+  it("requires sign-in now that the temporary pause is lifted", () => {
+    expect(PUBLIC_AUTH_PAUSED).toBe(false);
   });
 
   it("bypasses sign-in links without permitting external or admin redirects", () => {

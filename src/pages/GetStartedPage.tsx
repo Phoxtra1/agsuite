@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 import { ArrowLeft, LockKeyhole, Mail, UserRound } from "lucide-react";
 
 export default function GetStartedPage() {
@@ -12,8 +13,13 @@ export default function GetStartedPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const { login, register } = useAuth();
+  const navigate = useNavigate();
+  const rawReturn = params.get("returnTo") || "/workspace";
+  const returnTo = rawReturn.startsWith("/") && !rawReturn.startsWith("//") ? rawReturn : "/workspace";
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
     setMessage("");
@@ -23,7 +29,26 @@ export default function GetStartedPage() {
       if (password.length < 8) return setError("Use a password with at least 8 characters.");
       if (password !== confirmPassword) return setError("The passwords do not match.");
     }
-    setMessage("Registration and sign-in are not active yet. Nothing has been submitted, sent, or saved.");
+    setBusy(true);
+    try {
+      if (mode === "signin") {
+        await login(email.trim(), password);
+        navigate(returnTo, { replace: true });
+      } else {
+        const product = returnTo.startsWith("/workspace") ? "workspace" : undefined;
+        const data = await register(email.trim(), password, name.trim(), product);
+        if (data?.session) navigate(returnTo, { replace: true });
+        else setMessage("Account created. Check your email to confirm it, then sign in.");
+      }
+    } catch (err: any) {
+      const msg = String(err?.message || "");
+      if (/invalid login credentials/i.test(msg)) setError("Incorrect email or password.");
+      else if (/already registered/i.test(msg)) setError("This email is already registered. Switch to Sign In.");
+      else if (/email not confirmed/i.test(msg)) setError("Please confirm your email first, then sign in.");
+      else setError(msg || "Something went wrong. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -47,10 +72,9 @@ export default function GetStartedPage() {
             {mode === "register" && <div><label className="mb-1.5 block text-sm font-medium">Confirm password</label><input required type="password" autoComplete="new-password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="h-11 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:border-primary" placeholder="Enter your password again" /></div>}
             {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
             {message && <p role="status" className="rounded-lg border border-primary/25 bg-primary/5 p-3 text-sm text-muted-foreground">{message}</p>}
-            <button type="submit" className="h-11 w-full rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90">{mode === "register" ? "Create account" : "Sign in"}</button>
+            <button type="submit" disabled={busy} className="h-11 w-full rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:bg-primary/90">{busy ? "Please wait…" : mode === "register" ? "Create account" : "Sign in"}</button>
           </form>
-          <p className="mt-5 text-center text-xs leading-5 text-muted-foreground">Authentication is temporarily in preparation. This form is frontend-only and does not send or save your details.</p>
-        </section>
+                  </section>
       </div>
     </main>
   );

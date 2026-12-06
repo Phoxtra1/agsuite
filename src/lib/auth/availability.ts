@@ -1,4 +1,4 @@
-export const PUBLIC_AUTH_PAUSED = true;
+export const PUBLIC_AUTH_PAUSED = false;
 export const TEMPORARY_WORKSPACE_SCOPE = "temporary-public-workspace";
 
 export function publicEntryPath(returnTo: string | null): string {
