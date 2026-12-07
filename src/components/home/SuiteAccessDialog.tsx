@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { verifySuiteAccessCode } from "@/lib/sealAuth";
+import { verifySealCode } from "@/lib/sealAuth";
 
 interface SuiteAccessDialogProps {
   open: boolean;
@@ -38,7 +38,7 @@ export default function SuiteAccessDialog({ open, onOpenChange }: SuiteAccessDia
     event.preventDefault();
     setError(null);
     setLoading(true);
-    const result = await verifySuiteAccessCode(code);
+    const result = await verifySealCode(code);
     setLoading(false);
 
     if (!result.success) {
