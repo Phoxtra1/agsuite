@@ -79,7 +79,7 @@ const product = z.object({
 });
 
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("access"), code: z.string().regex(/^[A-Za-z0-9]{1,128}$/) }),
+  z.object({ action: z.literal("login"), code: z.string().regex(/^[A-Za-z0-9]{1,128}$/) }),
   z.object({ action: z.literal("session"), token: z.string().min(1).max(4096) }),
   z.object({ action: z.literal("product_upsert"), token: z.string().min(1).max(4096), product }),
   z.object({ action: z.literal("product_delete"), token: z.string().min(1).max(4096), id: z.string().min(1).max(80) }),
@@ -96,8 +96,8 @@ export async function handler(req: Request): Promise<Response> {
   const body = parsed.data;
 
   try {
-    if (body.action === "access") {
-      const accessCode = Deno.env.get("SUITE_ACCESS_CODE");
+    if (body.action === "login") {
+      const accessCode = Deno.env.get("SEAL_ADMIN_CODE");
       if (!accessCode || !Deno.env.get("SEAL_SESSION_SECRET")) {
         return json({ error: "Suite access is not configured." }, 503);
       }
