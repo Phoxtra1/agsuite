@@ -1,6 +1,4 @@
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { createClient } from "npm:@supabase/supabase-js@2";
-import { z } from "npm:zod@3";
+import { handler } from "./handler.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const ADMIN_CODE = Deno.env.get("SEAL_ADMIN_CODE") ?? "";

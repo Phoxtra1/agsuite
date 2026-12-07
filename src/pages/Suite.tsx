@@ -16,18 +16,12 @@ import { getSealSession } from "@/lib/sealAuth";
 
 type TabView = "overview" | "console" | "coms" | "profile" | "settings";
 
-const isPreview = (): boolean => {
-  if (typeof window === "undefined") return false;
-  const host = window.location.hostname;
-  return ["lovable.app", "lovableproject.com", "localhost", "127.0.0.1"].some(h => host.includes(h));
-};
-
 export default function Suite() {
   const navigate = useNavigate();
   const location = useLocation();
   const { access } = useAppSession();
   const sealSession = getSealSession();
-  const isAdmin = isPreview() || !!sealSession || ["manager", "super_admin"].includes(access?.role ?? "");
+  const isAdmin = !!sealSession || ["manager", "super_admin"].includes(access?.role ?? "");
 
   const getCurrentTab = (): TabView => {
     const path = location.pathname.replace("/suite", "");

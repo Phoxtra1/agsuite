@@ -78,7 +78,7 @@ vi.mock("@/integrations/appwrite/client", () => ({
   },
 }));
 
-import { createAdminCredential, verifyAdminCredentials, clearSealSession, getSealSession } from "@/lib/sealAuth";
+import { clearSealSession, getSealSession, validateSealSession, verifySuiteAccessCode } from "@/lib/sealAuth";
 import { setWorkspaceUser, getWorkspaceUser } from "@/lib/workspace/scope";
 import { listDocuments, createDocument } from "@/lib/workspace/documents";
 import { supabase } from "@/integrations/appwrite/client";
@@ -93,49 +93,17 @@ describe("Verification of Seal Admin Persistence & Workspace User Isolation", ()
     currentUser = null;
   });
 
-  describe("1. Seal Admin Account Persistence Across Refresh & Restart", () => {
-    it("creates an administrator account via /seal, reloads, and successfully logs in with the exact same Admin ID and PIN", async () => {
-      // Step 1: Create admin account
-      const createRes = await createAdminCredential("System Administrator", "987654321");
-      expect(createRes.success).toBe(true);
-      expect(createRes.credential).toBeDefined();
+  describe("1. SEAL System Manager Code", () => {
+    it("accepts only the configured code and validates the issued session with the server", async () => {
+      const login = await verifySuiteAccessCode("SuiteTestCode2026");
+      expect(login.success).toBe(true);
+      expect(getSealSession()?.id).toBe("suite-manager");
+      expect(await validateSealSession()).toBe(true);
 
-      const adminId = createRes.credential!.id;
-      const recoveryId = createRes.credential!.recoveryId;
-      expect(adminId).toBeTruthy();
-
-      // Step 2: Log out / clear active session
       clearSealSession();
+      const rejected = await verifySuiteAccessCode("WrongCode123");
+      expect(rejected.success).toBe(false);
       expect(getSealSession()).toBeNull();
-
-      // Step 3: Simulate browser reload / reopening page (sessionStorage cleared, localStorage remains)
-      sessionStorage.clear();
-
-      // Step 4: Verify login with Admin ID & PIN
-      const loginRes = await verifyAdminCredentials(adminId, "987654321");
-      expect(loginRes.success).toBe(true);
-      expect(loginRes.credential?.id).toBe(adminId);
-
-      // Step 5: Verify login with Recovery ID & PIN
-      clearSealSession();
-      const recLoginRes = await verifyAdminCredentials(recoveryId, "987654321");
-      expect(recLoginRes.success).toBe(true);
-      expect(recLoginRes.credential?.id).toBe(adminId);
-    });
-
-    it("fails login with incorrect PIN or non-existent Admin ID", async () => {
-      const createRes = await createAdminCredential("System Manager", "123456");
-      const adminId = createRes.credential!.id;
-
-      clearSealSession();
-
-      const wrongPinRes = await verifyAdminCredentials(adminId, "000000");
-      expect(wrongPinRes.success).toBe(false);
-      expect(wrongPinRes.error).toBe("Incorrect PIN.");
-
-      const invalidIdRes = await verifyAdminCredentials("NON-EXISTENT-ID", "123456");
-      expect(invalidIdRes.success).toBe(false);
-      expect(invalidIdRes.error).toBe("Unrecognised Admin ID.");
     });
   });
 

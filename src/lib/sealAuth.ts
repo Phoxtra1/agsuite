@@ -49,7 +49,10 @@ export async function validateSealSession(): Promise<boolean> {
   const token = getSealToken();
   if (!token) return false;
   const data = await callSeal({ action: "session", token });
-  if (!data?.valid) { clearSealSession(); return false; }
+  if (!data?.valid) {
+    clearSealSession();
+    return false;
+  }
   return true;
 }
 export async function sealProductAction(
