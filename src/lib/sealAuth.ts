@@ -65,3 +65,8 @@ export async function sealProductAction(
   if (data?.error) return { success: false, error: data.error };
   return { success: true };
 }
+
+/** Compatibility entry point used by the Suite administrator access dialog. */
+export async function verifySuiteAccessCode(code: string): Promise<SealResult> {
+  return verifySealCode(code);
+}
