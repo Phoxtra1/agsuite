@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState, useCallback } from "react";
 import InfoServicesPage from "./pages/landing/InfoServicesPage";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { isSealAuthenticated } from "@/lib/sealAuth";
+import { isSealAuthenticated, validateSealSession } from "@/lib/sealAuth";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -199,12 +199,27 @@ class RouteErrorBoundary extends React.Component<
 }
 
 function SuiteGuard() {
-  // If preview or authenticated via Seal Auth (Admin ID & PIN), grant direct access to Suite & Amineva Console.
-  if (isPreview() || isSealAuthenticated()) {
-    return <Suite />;
-  }
+  const location = useLocation();
+  const [sessionState, setSessionState] = useState<"checking" | "valid" | "invalid">("checking");
 
-  return <Navigate to="/" replace />;
+  useEffect(() => {
+    let active = true;
+    setSessionState("checking");
+    validateSealSession().then((valid) => {
+      if (active) setSessionState(valid ? "valid" : "invalid");
+    });
+    return () => { active = false; };
+  }, [location.pathname]);
+
+  if (sessionState === "checking") {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted-foreground" role="status">
+        Validating administrator session…
+      </div>
+    );
+  }
+  if (sessionState === "invalid") return <Navigate to="/seal" replace />;
+  return <Suite />;
 }
 
 function PublicHome() {
