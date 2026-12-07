@@ -8,7 +8,7 @@ export function resetSealMock() {
 export const mockSealSupabase = {
   functions: {
     invoke: async (_name: string, { body }: { body: Record<string, any> }) => {
-      if (body.action === "access") {
+      if (body.action === "login") {
         if (body.code !== "SuiteTestCode2026") {
           return { data: { error: "Incorrect System Manager Code." }, error: null };
         }
