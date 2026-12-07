@@ -28,7 +28,7 @@ export function getSealToken(): string | null {
 
 export function getSealSession(): { token: string; email: string; position: string } | null {
   const token = getSealToken();
-  return token ? { token, email: "administrator", position: "System Administrator" } : null;
+  return token ? { token, email: "Administrator", position: "System Administrator" } : null;
 }
 
 export function setSealSession(token: string) {
