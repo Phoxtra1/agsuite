@@ -199,27 +199,37 @@ class RouteErrorBoundary extends React.Component<
 }
 
 function SuiteGuard() {
-  const location = useLocation();
-  const [sessionState, setSessionState] = useState<"checking" | "valid" | "invalid">("checking");
+  const [checked, setChecked] = useState(false);
+  const [allowed, setAllowed] = useState(false);
 
   useEffect(() => {
     let active = true;
-    setSessionState("checking");
+    if (isPreview()) {
+      setAllowed(true);
+      setChecked(true);
+      return;
+    }
+    if (!isSealAuthenticated()) {
+      setAllowed(false);
+      setChecked(true);
+      return;
+    }
     validateSealSession().then((valid) => {
-      if (active) setSessionState(valid ? "valid" : "invalid");
+      if (!active) return;
+      setAllowed(valid);
+      setChecked(true);
+    }).catch(() => {
+      if (!active) return;
+      setAllowed(false);
+      setChecked(true);
     });
     return () => { active = false; };
-  }, [location.pathname]);
+  }, []);
 
-  if (sessionState === "checking") {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center text-sm text-muted-foreground" role="status">
-        Validating administrator session…
-      </div>
-    );
+  if (!checked) {
+    return <div className="min-h-screen flex items-center justify-center bg-background"><span className="text-sm text-muted-foreground">Verifying administrator session…</span></div>;
   }
-  if (sessionState === "invalid") return <Navigate to="/seal" replace />;
-  return <Suite />;
+  return allowed ? <Suite /> : <Navigate to="/" replace />;
 }
 
 function PublicHome() {
