@@ -91,7 +91,7 @@ export async function verifySuiteAccessCode(
   }
 
   clearSealSession();
-  const data = await callSeal({ action: "access", code: cleanCode });
+  const data = await callSeal({ action: "login", code: cleanCode });
   if (data?.error || !data?.token) {
     return { success: false, error: data?.error || "Verification failed. Please try again." };
   }
