@@ -1,72 +1,187 @@
+
 import { supabase } from "@/integrations/supabase/client";
 
 const SEAL_KEY = "__s_tk";
 const LEGACY_KEYS = ["__s_em", "__s_pos", "__s_aid"];
 
-export interface SealResult { success: boolean; error?: string; }
+export interface SealResult {
+  success: boolean;
+  error?: string;
+}
 
-async function callSeal(body: Record<string, unknown>): Promise<any> {
-  const { data, error } = await supabase.functions.invoke("seal-auth", { body });
-  if (error) {
-    let message = "Could not reach the administrator security service.";
-    try {
-      const payload = await (error as any).context?.json?.();
-      if (payload?.error) message = payload.error;
-    } catch { /* safe default */ }
-    return { error: message };
+interface SealResponse {
+  token?: string;
+  valid?: boolean;
+  error?: string;
+}
+
+async function callSeal(
+  body: Record<string, unknown>
+): Promise<SealResponse> {
+  try {
+    const { data, error } = await supabase.functions.invoke("seal-auth", {
+      body,
+    });
+
+    if (error) {
+      let message = "Could not reach the administrator security service.";
+
+      try {
+        const payload = await (error as any).context?.json?.();
+        if (payload?.error) {
+          message = payload.error;
+        }
+      } catch {
+        // Use the safe default error message.
+      }
+
+      return { error: message };
+    }
+
+    return data ?? {};
+  } catch {
+    return {
+      error: "Could not reach the administrator security service.",
+    };
   }
-  return data ?? {};
 }
 
 export function getSealToken(): string | null {
-  try { return sessionStorage.getItem(SEAL_KEY); } catch { return null; }
+  try {
+    return sessionStorage.getItem(SEAL_KEY);
+  } catch {
+    return null;
+  }
 }
-export function getSealSession(): { token: string; email: string; position: string } | null {
+
+export function getSealSession(): {
+  token: string;
+  email: string;
+  position: string;
+} | null {
   const token = getSealToken();
-  return token ? { token, email: "Administrator", position: "System Administrator" } : null;
+
+  if (!token) {
+    return null;
+  }
+
+  return {
+    token,
+    email: "Administrator",
+    position: "System Administrator",
+  };
 }
-export function setSealSession(token: string) {
-  clearSealSession();
-  sessionStorage.setItem(SEAL_KEY, token);
+
+export function setSealSession(token: string): void {
+  try {
+    clearSealSession();
+    sessionStorage.setItem(SEAL_KEY, token);
+  } catch {
+    // Storage may be unavailable.
+  }
 }
-export function clearSealSession() {
+
+export function clearSealSession(): void {
   try {
     sessionStorage.removeItem(SEAL_KEY);
-    LEGACY_KEYS.forEach((key) => { sessionStorage.removeItem(key); localStorage.removeItem(key); });
     localStorage.removeItem(SEAL_KEY);
-  } catch { /* storage may be unavailable */ }
-}
-export function isSealAuthenticated(): boolean { return !!getSealToken(); }
 
-export async function verifySealCode(code: string): Promise<SealResult> {
+    LEGACY_KEYS.forEach((key) => {
+      sessionStorage.removeItem(key);
+      localStorage.removeItem(key);
+    });
+  } catch {
+    // Storage may be unavailable.
+  }
+}
+
+export function isSealAuthenticated(): boolean {
+  return !!getSealToken();
+}
+
+export async function verifySealCode(
+  code: string
+): Promise<SealResult> {
   clearSealSession();
-  const data = await callSeal({ action: "login", code });
-  if (data?.error || !data?.token) return { success: false, error: data?.error || "The access code was not accepted." };
+
+  const data = await callSeal({
+    action: "login",
+    code: code.trim(),
+  });
+
+  if (data.error || !data.token) {
+    return {
+      success: false,
+      error: data.error || "The access code was not accepted.",
+    };
+  }
+
   setSealSession(data.token);
+
+  if (!getSealToken()) {
+    return {
+      success: false,
+      error: "Unable to save the administrator session.",
+    };
+  }
+
   return { success: true };
 }
+
+/**
+ * Compatibility export for components using the Suite access dialog.
+ */
+export async function verifySuiteAccessCode(
+  code: string
+): Promise<SealResult> {
+  return verifySealCode(code);
+}
+
 export async function validateSealSession(): Promise<boolean> {
   const token = getSealToken();
-  if (!token) return false;
-  const data = await callSeal({ action: "session", token });
-  if (!data?.valid) {
+
+  if (!token) {
+    return false;
+  }
+
+  const data = await callSeal({
+    action: "session",
+    token,
+  });
+
+  if (!data.valid) {
     clearSealSession();
     return false;
   }
+
   return true;
 }
+
 export async function sealProductAction(
   action: "product_upsert" | "product_delete",
   payload: Record<string, unknown>
 ): Promise<SealResult> {
   const token = getSealToken();
-  if (!token) return { success: false, error: "Administrator session required." };
-  const data = await callSeal({ action, token, ...payload });
-  if (data?.error) return { success: false, error: data.error };
-  return { success: true };
-}
 
-/** Compatibility entry point used by the Suite administrator access dialog. */
-export async function verifySuiteAccessCode(code: string): Promise<SealResult> {
-  return verifySealCode(code);
+  if (!token) {
+    return {
+      success: false,
+      error: "Administrator session required.",
+    };
+  }
+
+  const data = await callSeal({
+    action,
+    token,
+    ...payload,
+  });
+
+  if (data.error) {
+    return {
+      success: false,
+      error: data.error,
+    };
+  }
+
+  return { success: true };
 }
