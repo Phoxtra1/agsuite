@@ -5,6 +5,7 @@ import { ProductData } from "@/types/product";
 import { useAuth } from "@/contexts/AuthContext";
 import amvLogo from "@/assets/amv_global_logo.png";
 import AuthCard from "@/components/home/AuthCard";
+import SuiteAccessDialog from "@/components/home/SuiteAccessDialog";
 
 import { PUBLIC_AUTH_PAUSED, publicEntryPath } from "@/lib/auth/availability";
 
@@ -20,6 +21,7 @@ export default function HomePage() {
   const { isAuthenticated } = useAuth();
 
   const [selectedProduct, setSelectedProduct] = useState<ProductData | null>(null);
+  const [suiteAccessOpen, setSuiteAccessOpen] = useState(false);
   const [authTab, setAuthTab] = useState<"signin" | "register">("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -326,13 +328,15 @@ export default function HomePage() {
 
 
         <div className="absolute bottom-4 left-8 right-8 flex justify-between items-center text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} Amineva <span onClick={(e) => { if (e.detail === 3) navigate("/seal"); }} className="cursor-default select-none">Global</span>. All Rights Reserved.</span>
+          <span>© {new Date().getFullYear()} Amineva <span onClick={(e) => { if (e.detail === 3) setSuiteAccessOpen(true); }} className="cursor-default select-none">Global</span>. All Rights Reserved.</span>
           <div className="flex gap-6">
             <button type="button" className="hover:text-foreground transition cursor-pointer" onClick={() => navigate("/terms")}>Terms of Service</button>
             <button type="button" className="hover:text-foreground transition cursor-pointer" onClick={() => navigate("/privacy")}>Privacy Policy</button>
           </div>
         </div>
       </div>
+
+      <SuiteAccessDialog open={suiteAccessOpen} onOpenChange={setSuiteAccessOpen} />
     </div>
   );
 }
