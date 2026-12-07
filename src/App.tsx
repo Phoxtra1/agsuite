@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState, useCallback } from "react";
 import InfoServicesPage from "./pages/landing/InfoServicesPage";
 import { Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { isSealAuthenticated } from "@/lib/sealAuth";
+import { isSealAuthenticated, validateSealSession } from "@/lib/sealAuth";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -199,12 +199,37 @@ class RouteErrorBoundary extends React.Component<
 }
 
 function SuiteGuard() {
-  // If preview or authenticated via Seal Auth (Admin ID & PIN), grant direct access to Suite & Amineva Console.
-  if (isPreview() || isSealAuthenticated()) {
-    return <Suite />;
-  }
+  const [checked, setChecked] = useState(false);
+  const [allowed, setAllowed] = useState(false);
 
-  return <Navigate to="/" replace />;
+  useEffect(() => {
+    let active = true;
+    if (isPreview()) {
+      setAllowed(true);
+      setChecked(true);
+      return;
+    }
+    if (!isSealAuthenticated()) {
+      setAllowed(false);
+      setChecked(true);
+      return;
+    }
+    validateSealSession().then((valid) => {
+      if (!active) return;
+      setAllowed(valid);
+      setChecked(true);
+    }).catch(() => {
+      if (!active) return;
+      setAllowed(false);
+      setChecked(true);
+    });
+    return () => { active = false; };
+  }, []);
+
+  if (!checked) {
+    return <div className="min-h-screen flex items-center justify-center bg-background"><span className="text-sm text-muted-foreground">Verifying administrator session…</span></div>;
+  }
+  return allowed ? <Suite /> : <Navigate to="/" replace />;
 }
 
 function PublicHome() {
