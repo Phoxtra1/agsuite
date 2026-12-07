@@ -28,7 +28,7 @@ function safeEqual(a: string, b: string): boolean {
 function toBase64Url(bytes: Uint8Array): string {
   let binary = "";
   bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
-  return btoa(binary).replace(/=+$/, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(binary).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function fromBase64Url(value: string): string {
   const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
