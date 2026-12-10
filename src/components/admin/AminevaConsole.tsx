@@ -34,7 +34,7 @@ type SectionId =
 const SECTIONS: { id: SectionId; label: string; icon: React.ElementType; hint: string }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, hint: 'Live snapshot' },
   { id: 'products', label: 'Product Registry', icon: Settings, hint: 'Internal registry' },
-  { id: 'auth-diagnostics', label: 'Live Auth Diagnostics', icon: ShieldCheck, hint: 'Real-time telemetry' },
+  { id: 'auth-diagnostics', label: 'Live Auth Diagnostics', icon: ShieldCheck, hint: 'Cloud checks & session events' },
   { id: 'email-delivery', label: 'Email Delivery', icon: Mail, hint: 'Delivery statuses' },
   { id: 'app-access', label: 'User Access', icon: KeyRound, hint: 'Per-app grants' },
   { id: 'discovery-library', label: 'Discovery Library', icon: LibraryBig, hint: 'Publication review' },

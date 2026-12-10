@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useRef } from "react";
-import { supabase } from "@/integrations/appwrite/client";
-import { APPWRITE_ENDPOINT, APPWRITE_PROJECT_ID, APPWRITE_DB_ID, account, databases } from "@/lib/appwrite";
+import { supabase } from "@/integrations/supabase/client";
+import { getSealToken } from "@/lib/sealAuth";
+import { probeSucceeded } from "@/lib/auth/diagnostics";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,8 @@ interface DiagnosticLog {
 
 interface DiagnosticState {
   sessionStatus: "active" | "none" | "loading";
+  adminValid: boolean;
+  checkedAt: string | null;
   userId: string | null;
   email: string | null;
   provider: string | null;
@@ -53,6 +56,8 @@ interface DiagnosticState {
 
 const initial: DiagnosticState = {
   sessionStatus: "loading",
+  adminValid: false,
+  checkedAt: null,
   userId: null,
   email: null,
   provider: null,
@@ -77,7 +82,9 @@ const initial: DiagnosticState = {
 export function AuthDiagnosticsPanel() {
   const [state, setState] = useState<DiagnosticState>(initial);
   const [refreshing, setRefreshing] = useState(false);
-  const [autoRefresh, setAutoRefresh] = useState(false);
+  const [autoRefresh, setAutoRefresh] = useState(true);
+  const running = useRef(false);
+  const mounted = useRef(false);
   const autoRefreshTimer = useRef<NodeJS.Timeout | null>(null);
 
   const addLog = useCallback((type: DiagnosticLog["type"], message: string) => {
@@ -94,94 +101,84 @@ export function AuthDiagnosticsPanel() {
   }, []);
 
   const runFullDiagnostics = useCallback(async () => {
+    if (running.current || !mounted.current) return;
+    running.current = true;
     setRefreshing(true);
-    const startTime = performance.now();
-    const next: DiagnosticState = { ...initial, logs: state.logs, sessionStatus: "none" };
-
-    // 1. Appwrite Server Connection & Latency Check
+    const next: DiagnosticState = { ...initial, sessionStatus: "none" };
+    const errors: string[] = [];
     try {
       const pingStart = performance.now();
-      const accountRes = await account.get().catch(() => null);
-      const pingEnd = performance.now();
-      next.serverLatencyMs = Math.round(pingEnd - pingStart);
-      next.serverHealthy = true;
-    } catch {
-      next.serverHealthy = false;
-    }
+      const products = await supabase.from("products").select("id").limit(1);
+      next.serverLatencyMs = Math.round(performance.now() - pingStart);
+      next.serverHealthy = probeSucceeded(products);
+      next.dbAccess.products = next.serverHealthy;
+      if (products.error) errors.push(`Product read: ${products.error.message}`);
 
-    // 2. Active Session & Auth State Check
-    try {
-      const { data: { session }, error: sessionErr } = await supabase.auth.getSession();
-      if (sessionErr) {
-        next.lastError = sessionErr.message;
+      const token = getSealToken();
+      if (token) {
+        const admin = await supabase.functions.invoke("seal-auth", { body: { action: "session", token } });
+        next.adminValid = !admin.error && admin.data?.valid === true;
+        if (!next.adminValid) errors.push("Administrator session validation failed.");
       }
 
+      const { data: { session }, error } = await supabase.auth.getSession();
+      if (error) errors.push(error.message);
       if (session?.user) {
-        next.sessionStatus = "active";
-        next.userId = session.user.id;
-        next.email = session.user.email ?? null;
-        next.provider = session.user.app_metadata?.provider ?? "email";
-        next.sessionExpiresAt = session.expires_at
-          ? new Date(session.expires_at * 1000).toLocaleTimeString()
-          : "Session active";
-
-        // Check profiles table in amineva-db
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("email_verified, onboardingComplete")
-          .eq("userId", session.user.id)
-          .maybeSingle();
-
-        next.emailVerified = (profile as any)?.email_verified ?? true;
-        next.dbAccess.profiles = true;
+        const verified = await supabase.auth.getUser();
+        if (!verified.error && verified.data.user) {
+          next.sessionStatus = "active";
+          next.userId = verified.data.user.id;
+          next.email = verified.data.user.email ?? null;
+          next.provider = verified.data.user.app_metadata?.provider ?? "email";
+          next.sessionExpiresAt = session.expires_at ? new Date(session.expires_at * 1000).toLocaleTimeString() : null;
+          next.emailVerified = Boolean(verified.data.user.email_confirmed_at);
+        } else errors.push(verified.error?.message ?? "User session validation failed.");
       }
-    } catch (err: any) {
-      next.lastError = err?.message ?? "Session fetch failed";
+
+      const [profiles, access, modules, assets, drive] = await Promise.all([
+        supabase.from("profiles").select("id").limit(1),
+        supabase.from("user_app_access").select("id").limit(1),
+        supabase.from("module_access").select("id").limit(1),
+        supabase.storage.from("suite_assets").list("", { limit: 1 }),
+        supabase.storage.from("workspace-drive").list("", { limit: 1 }),
+      ]);
+      next.dbAccess.profiles = probeSucceeded(profiles);
+      next.dbAccess.userAppAccess = probeSucceeded(access);
+      next.dbAccess.moduleAccess = probeSucceeded(modules);
+      next.storageAccess.assetsBucket = probeSucceeded(assets);
+      next.storageAccess.driveBucket = probeSucceeded(drive);
+      for (const [label, result] of [["profiles", profiles], ["user_app_access", access], ["module_access", modules], ["suite_assets", assets], ["workspace-drive", drive]] as const) {
+        if (result.error) errors.push(`${label}: ${result.error.message}`);
+      }
+    } catch {
+      errors.push("Could not complete the backend checks.");
+    } finally {
+      next.lastError = errors.join(" · ") || null;
+      next.checkedAt = new Date().toLocaleTimeString();
+      if (mounted.current) {
+        const log: DiagnosticLog = { id: crypto.randomUUID(), time: next.checkedAt ?? "", type: errors.length ? "warning" : "success", message: errors.length ? "Backend check completed with errors." : "Backend read checks completed." };
+        setState(prev => ({ ...next, logs: [log, ...prev.logs].slice(0, 15) }));
+        setRefreshing(false);
+      }
+      running.current = false;
     }
-
-    // 3. Database Collection Accessibility Checks (amineva-db)
-    try {
-      const { data: productsData } = await supabase.from("products").select("id").limit(1);
-      next.dbAccess.products = Array.isArray(productsData);
-
-      const { data: accessData } = await supabase.from("user_app_access").select("id").limit(1);
-      next.dbAccess.userAppAccess = Array.isArray(accessData);
-
-      const { data: moduleData } = await supabase.from("module_access").select("id").limit(1);
-      next.dbAccess.moduleAccess = Array.isArray(moduleData);
-    } catch (dbErr: any) {
-      console.warn("[Auth Diagnostics] DB latency check warning:", dbErr);
-    }
-
-    // 4. Storage Bucket Accessibility Checks
-    try {
-      const { data: assetsPublicUrl } = supabase.storage.from("suite_assets").getPublicUrl("test");
-      next.storageAccess.assetsBucket = !!assetsPublicUrl?.publicUrl;
-
-      const { data: drivePublicUrl } = supabase.storage.from("workspace-drive").getPublicUrl("test");
-      next.storageAccess.driveBucket = !!drivePublicUrl?.publicUrl;
-    } catch {}
-
-    const totalTime = Math.round(performance.now() - startTime);
-    next.serverLatencyMs = next.serverLatencyMs ?? totalTime;
-
-    setState(next);
-    setRefreshing(false);
-  }, [state.logs]);
+  }, []);
 
   // Reactive Listener for Auth State Changes
   useEffect(() => {
-    runFullDiagnostics();
+    mounted.current = true;
+    void runFullDiagnostics();
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       addLog(
         event === "SIGNED_IN" ? "success" : event === "SIGNED_OUT" ? "warning" : "info",
         `Auth event: ${event} ${session?.user?.email ? `(${session.user.email})` : ""}`
       );
-      runFullDiagnostics();
+      // Defer network work until the auth callback releases its lock.
+      setTimeout(() => { void runFullDiagnostics(); }, 0);
     });
 
-    return () => subscription.unsubscribe();
+    return () => { mounted.current = false; subscription.unsubscribe(); };
   }, [runFullDiagnostics, addLog]);
 
   // Real-time Polling Interval
@@ -214,11 +211,11 @@ export function AuthDiagnosticsPanel() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-foreground text-sm">Appwrite Self-Hosted</span>
-                <Badge variant="outline" className="text-xs font-mono">{APPWRITE_ENDPOINT}</Badge>
+                <span className="font-semibold text-foreground text-sm">Lovable Cloud</span>
+                <Badge variant="outline" className="text-xs">{refreshing ? "Checking…" : state.serverHealthy ? "Product read succeeded" : "Product read unavailable"}</Badge>
               </div>
               <p className="text-xs text-muted-foreground">
-                Project: <code className="text-foreground font-mono">{APPWRITE_PROJECT_ID}</code> · Database: <code className="text-foreground font-mono">{APPWRITE_DB_ID}</code>
+                Last checked: {state.checkedAt ?? "Not checked"} · Administrator session: {state.adminValid ? "Validated" : "Not validated"}
               </p>
             </div>
           </div>
@@ -229,14 +226,14 @@ export function AuthDiagnosticsPanel() {
                 <Activity className="h-3.5 w-3.5 text-emerald-500" />
                 {state.serverLatencyMs !== null ? `${state.serverLatencyMs} ms` : "—"}
               </div>
-              <span className="text-[10px] text-muted-foreground">Real-time Latency</span>
+              <span className="text-[10px] text-muted-foreground">Product read latency</span>
             </div>
 
             <div className="flex items-center gap-2 border-l border-border pl-4">
               <Switch id="auto-refresh" checked={autoRefresh} onCheckedChange={setAutoRefresh} />
               <Label htmlFor="auto-refresh" className="text-xs text-muted-foreground cursor-pointer flex items-center gap-1">
                 <Radio className={`h-3 w-3 ${autoRefresh ? "text-emerald-500 animate-pulse" : "text-muted-foreground"}`} />
-                Live 5s
+                Auto-check 5s
               </Label>
             </div>
 
@@ -262,12 +259,12 @@ export function AuthDiagnosticsPanel() {
                 {state.sessionStatus === "loading" ? "Validating…" : state.sessionStatus === "active" ? "Session Active" : "Signed Out"}
               </Badge>
             </CardTitle>
-            <CardDescription>Real-time Appwrite session tokens and profile state</CardDescription>
+            <CardDescription>Lovable Cloud user session, separate from administrator access</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex justify-between items-center py-1.5 border-b border-border">
               <span className="text-xs text-muted-foreground">User ID</span>
-              <code className="text-xs font-mono text-foreground font-semibold">{state.userId || "usr-guest"}</code>
+              <code className="text-xs font-mono text-foreground font-semibold">{state.userId || "—"}</code>
             </div>
             <div className="flex justify-between items-center py-1.5 border-b border-border">
               <span className="text-xs text-muted-foreground">Account Email</span>
@@ -275,7 +272,7 @@ export function AuthDiagnosticsPanel() {
             </div>
             <div className="flex justify-between items-center py-1.5 border-b border-border">
               <span className="text-xs text-muted-foreground">Auth Provider</span>
-              <Badge variant="outline" className="text-[10px]">{state.provider || "email"}</Badge>
+              <Badge variant="outline" className="text-[10px]">{state.provider || "—"}</Badge>
             </div>
             <div className="flex justify-between items-center py-1.5 border-b border-border">
               <span className="text-xs text-muted-foreground">Session Expiration</span>
@@ -305,7 +302,7 @@ export function AuthDiagnosticsPanel() {
               <Database className="h-5 w-5 text-primary" />
               Database & Storage Telemetry
             </CardTitle>
-            <CardDescription>Live read/write verification on <code className="text-foreground font-mono">amineva-db</code></CardDescription>
+            <CardDescription>Read checks under the current user’s permissions; empty results do not prove access to private records. Writes and uploads are not tested here.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -352,13 +349,13 @@ export function AuthDiagnosticsPanel() {
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold flex items-center gap-2">
             <Zap className="h-4 w-4 text-amber-500" />
-            Live Auth Telemetry Event Stream
+            Session Events & Check Results
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-md border border-border bg-muted/20 p-3 max-h-48 overflow-y-auto space-y-1.5 text-xs font-mono">
             {state.logs.length === 0 ? (
-              <div className="text-muted-foreground py-2 text-center">Monitoring auth events in real-time…</div>
+              <div className="text-muted-foreground py-2 text-center">No session events or completed checks yet.</div>
             ) : (
               state.logs.map((log) => (
                 <div key={log.id} className="flex items-start gap-2">
