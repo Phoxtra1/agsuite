@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  ArrowLeft, ArrowUpRight, Compass, GraduationCap, Search, X, Sparkles
+  ArrowLeft, ArrowUpRight, Compass, GraduationCap, Search, X, Sparkles, Lock
 } from "lucide-react";
 
 type Product = {
@@ -13,23 +13,23 @@ type Product = {
   image?: string;
   href?: string;
   external?: boolean;
-  status?: "live" | "in-development" | "coming-soon";
+  status?: "live" | "in-development" | "coming-soon" | "locked";
 };
 
 const products: Product[] = [
   { name: "Amineva Workspace", description: "Productivity tools.", group: "Productivity", icon: Sparkles, status: "live", href: "/workspace" },
   { name: "Info Solutions", description: "Discover information. Access professional services.", group: "Information", icon: Compass, status: "live", href: "https://info.amineva.com", external: true },
-  { name: "Career & Education", description: "Explore pathways, learning and opportunity.", group: "People", image: "/adesua.png", status: "live", href: "/explore/career-education" },
-  { name: "AgroClimate", description: "Agriculture and climate intelligence.", group: "Agriculture", image: "/agroclimate.png", status: "live", href: "https://agro.amineva.com", external: true },
-  { name: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", group: "Cybersecurity", image: "/datalens.png", status: "live", href: "https://dl.amineva.com", external: true },
-  { name: "Sikasem", description: "Financial operations and management.", group: "Finance", image: "/sikasem.png", status: "live", href: "https://ops.amineva.com", external: true },
-  { name: "Inventra", description: "Inventory and sales management.", group: "Business", image: "/inventra.png", status: "live", href: "https://stock.amineva.com", external: true },
-  { name: "Dipa", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "live", href: "https://ode.amineva.com", external: true },
+  { name: "Career & Education", description: "Explore pathways, learning and opportunity.", group: "People", image: "/adesua.png", status: "locked", href: "/explore/career-education" },
+  { name: "AgroClimate", description: "Agriculture and climate intelligence.", group: "Agriculture", image: "/agroclimate.png", status: "locked", href: "https://agro.amineva.com", external: true },
+  { name: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", group: "Cybersecurity", image: "/datalens.png", status: "locked", href: "https://dl.amineva.com", external: true },
+  { name: "Sikasem", description: "Financial operations and management.", group: "Finance", image: "/sikasem.png", status: "locked", href: "https://ops.amineva.com", external: true },
+  { name: "Inventra", description: "Inventory and sales management.", group: "Business", image: "/inventra.png", status: "locked", href: "https://stock.amineva.com", external: true },
+  { name: "Dipa", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "locked", href: "https://ode.amineva.com", external: true },
 ];
 
 const careerOptions: Product[] = [
-  { name: "Amineva Impact", description: "Career Development & Exploration Programme.", group: "Impact", icon: Sparkles, status: "live", href: "https://www.amineva.com/Impact", external: true },
-  { name: "Adesua", description: "Learning and practical education.", group: "Education", image: "/adesua.png", status: "live", href: "https://as.amineva.com", external: true },
+  { name: "Amineva Impact", description: "Career Development & Exploration Programme.", group: "Impact", icon: Sparkles, status: "locked", href: "https://www.amineva.com/Impact", external: true },
+  { name: "Adesua", description: "Learning and practical education.", group: "Education", image: "/adesua.png", status: "locked", href: "https://as.amineva.com", external: true },
 ];
 
 const filters = ["All", "Business", "People", "Intelligence", "Agriculture", "Finance", "Information", "Cloud & IT Infrastructure Management", "Cybersecurity", "Productivity"];
@@ -59,6 +59,8 @@ function ProductCard({ product, index, showDescription = true, showGroup = false
           <span className="rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">In development</span>
         ) : product.status === "coming-soon" ? (
           <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Coming soon</span>
+        ) : product.status === "locked" ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><Lock className="h-3 w-3" /> Locked</span>
         ) : product.status === "live" ? (
           <span
             className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300"
@@ -74,12 +76,12 @@ function ProductCard({ product, index, showDescription = true, showGroup = false
         {showGroup && <span className="mt-1.5 inline-flex rounded-full border border-border/80 bg-muted/55 px-2 py-0.5 text-[9px] font-medium tracking-wide text-muted-foreground">{product.group}</span>}
       </div>
       <div className="relative mt-auto pt-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-primary/80">
-        Solution
+        {product.status === "locked" ? "Unavailable" : "Solution"}
       </div>
     </motion.article>
   );
 
-  if (product.status === "coming-soon" || !product.href) {
+  if (product.status === "locked" || product.status === "coming-soon" || !product.href) {
     return <div aria-label={`${product.name} solution`}>{content}</div>;
   }
   if (product.external) {
