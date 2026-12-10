@@ -4,6 +4,22 @@ import { handler } from "./handler.ts";
 const TEST_CODE = "SuiteTestCode2026";
 const TEST_SESSION_SECRET = "test-only-session-signing-key-not-a-deployed-secret";
 
+Deno.test("browser preflight allows the Suite client identification header", async () => {
+  const response = await handler(new Request("http://localhost/seal-auth", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "http://localhost:8080",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "x-amineva-client, content-type, apikey, authorization",
+    },
+  }));
+  assertEquals(response.status, 200);
+  const allowed = response.headers.get("Access-Control-Allow-Headers")?.toLowerCase().split(",").map(value => value.trim());
+  for (const header of ["x-amineva-client", "content-type", "apikey", "authorization"]) {
+    assertEquals(allowed?.includes(header), true);
+  }
+});
+
 async function request(body: unknown) {
   return await handler(new Request("http://localhost/seal-auth", {
     method: "POST",
@@ -29,7 +45,7 @@ async function withTestSecrets(run: () => Promise<void>) {
 
 Deno.test("correct access code issues a session accepted by server validation", async () => {
   await withTestSecrets(async () => {
-    const accessResponse = await request({ action: "access", code: TEST_CODE });
+    const accessResponse = await request({ action: "login", code: TEST_CODE });
     assertEquals(accessResponse.status, 200);
     const access = await accessResponse.json();
     assertEquals(typeof access.token, "string");
@@ -46,11 +62,11 @@ Deno.test("correct access code issues a session accepted by server validation", 
 
 Deno.test("incorrect and malformed codes are rejected without a session", async () => {
   await withTestSecrets(async () => {
-    const incorrect = await request({ action: "access", code: "DefinitelyWrong123" });
+    const incorrect = await request({ action: "login", code: "DefinitelyWrong123" });
     assertEquals(incorrect.status, 401);
     assertEquals((await incorrect.json()).token, undefined);
 
-    const malformed = await request({ action: "access", code: "not-alphanumeric!" });
+    const malformed = await request({ action: "login", code: "not-alphanumeric!" });
     assertEquals(malformed.status, 400);
     assertEquals((await malformed.json()).token, undefined);
   });
@@ -70,7 +86,7 @@ Deno.test("verification fails closed when access-code configuration is missing",
   Deno.env.delete("SUITE_ACCESS_CODE");
   Deno.env.set("SEAL_SESSION_SECRET", TEST_SESSION_SECRET);
   try {
-    const response = await request({ action: "access", code: TEST_CODE });
+    const response = await request({ action: "login", code: TEST_CODE });
     assertEquals(response.status, 503);
     assertEquals((await response.json()).token, undefined);
   } finally {

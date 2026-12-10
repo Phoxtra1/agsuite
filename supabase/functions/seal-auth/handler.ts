@@ -1,8 +1,12 @@
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { corsHeaders as sdkCorsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
 
 const enc = new TextEncoder();
+const corsHeaders = {
+  ...sdkCorsHeaders,
+  "Access-Control-Allow-Headers": `${sdkCorsHeaders["Access-Control-Allow-Headers"]}, x-amineva-client`,
+};
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -97,7 +101,7 @@ export async function handler(req: Request): Promise<Response> {
 
   try {
     if (body.action === "login") {
-      const accessCode = Deno.env.get("SEAL_ADMIN_CODE");
+      const accessCode = Deno.env.get("SUITE_ACCESS_CODE");
       if (!accessCode || !Deno.env.get("SEAL_SESSION_SECRET")) {
         return json({ error: "Suite access is not configured." }, 503);
       }

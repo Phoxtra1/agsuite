@@ -53,6 +53,14 @@ export function formatAuthError(err: unknown): string {
     const lower = rawMsg.toLowerCase();
 
     if (
+      ("code" in err && err.code === "weak_password") ||
+      lower.includes("known to be weak") ||
+      lower.includes("easy to guess")
+    ) {
+      return "This password is too common or has appeared in a data breach. Choose a different, unique password, preferably a long passphrase. Do not reuse your System Manager Code.";
+    }
+
+    if (
       lower.includes("failed to fetch") ||
       lower.includes("networkerror") ||
       lower.includes("network error") ||
