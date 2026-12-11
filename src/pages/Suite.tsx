@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, X } from "lucide-react";
@@ -38,6 +38,7 @@ export default function Suite() {
   const viewportName = searchParams.get("name") || "Application";
   const targetApp = searchParams.get("app");
 
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const [securedUrl, setSecuredUrl] = useState<string | null>(null);
   const [generatingToken, setGeneratingToken] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
@@ -126,7 +127,18 @@ export default function Suite() {
 
           {!generatingToken && !gateError && securedUrl && (
             <iframe
+              ref={iframeRef}
               src={securedUrl}
+              onLoad={() => {
+                const token = getSealSession()?.token;
+                if (!token || !iframeRef.current?.contentWindow) return;
+                try {
+                  const targetOrigin = new URL(viewportUrl, window.location.origin).origin;
+                  iframeRef.current.contentWindow.postMessage({ type: "AMINEVA_SUITE_SESSION", token }, targetOrigin);
+                } catch {
+                  setGateError("The application address could not be validated for Suite sign-on.");
+                }
+              }}
               title={viewportName}
               className="w-full h-full border-none bg-slate-900"
               sandbox="allow-same-origin allow-scripts allow-forms allow-popups"
