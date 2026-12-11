@@ -134,7 +134,7 @@ export default function Suite() {
                 if (!token || !iframeRef.current?.contentWindow) return;
                 try {
                   const targetOrigin = new URL(viewportUrl, window.location.origin).origin;
-                  const allowedAgbiOrigin = String(import.meta.env.VITE_AGBI_ADMIN_ORIGIN || "").replace(/\\/$/, "");
+                  const allowedAgbiOrigin = String(import.meta.env.VITE_AGBI_ADMIN_ORIGIN || "").replace(/\/$/, "");
                   if (!allowedAgbiOrigin || targetOrigin !== allowedAgbiOrigin) {
                     setGateError("This application origin is not configured for Amineva Suite sign-on.");
                     return;
