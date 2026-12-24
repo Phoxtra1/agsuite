@@ -308,7 +308,7 @@ function AppRoutes() {
         {/* Seal (hidden admin entry) */}
         <Route path="/seal" element={<Seal />} />
 
-        {/* Suite routes: /suite, /suite/console, /suite/coms, /suite/profile, /suite/settings */}
+        {/* Suite routes: /suite, /suite/console, /suite/profile, /suite/settings */}
         <Route path="/suite/*" element={<SuiteGuard />} />
 
         {/* Workspace — productivity & data intelligence hub */}
@@ -333,7 +333,6 @@ function AppRoutes() {
 
         {/* Legacy/shorthand redirects → canonical /suite/* (preserves login context) */}
         <Route path="/console" element={<Navigate to="/suite/console" replace />} />
-        <Route path="/coms" element={<Navigate to="/suite/coms" replace />} />
         <Route path="/profile" element={<Navigate to="/suite/profile" replace />} />
         <Route path="/settings" element={<Navigate to="/suite/settings" replace />} />
 
