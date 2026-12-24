@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.drive-share]
 verify_jwt = false
+
+[functions.docs-intelligence]
+verify_jwt = true
