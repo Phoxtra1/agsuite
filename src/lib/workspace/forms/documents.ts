@@ -323,7 +323,7 @@ export const FORM_TEMPLATES: Array<Partial<FormDocument> & { id: string; categor
 const TBL = "workspace_forms" as any;
 const toRow = (f: FormDocument, userId: string) => {
   const owner = isRealUser(f.ownerId) ? f.ownerId : userId;
-  return { form_id: f.formCode || f.id, title: (f.title || "Untitled Form").slice(0, 255), owner_id: owner, schema_json: JSON.stringify({ ...f, ownerId: owner }) };
+  return { id: f.id, form_id: f.formCode || f.id, title: (f.title || "Untitled Form").slice(0, 255), owner_id: owner, status: f.status, schema_json: { ...f, ownerId: owner } };
 };
 function pushForm(f: FormDocument) {
   const owner = isRealUser(f.ownerId) ? f.ownerId : getWorkspaceUser();
@@ -424,7 +424,27 @@ export async function getFormById(id: string): Promise<FormDocument | null> {
 }
 
 export async function getFormByCode(code: string): Promise<FormDocument | null> {
-  return getFormById(code);
+  const local = await getLocalForms();
+  const cached = local.find((form) => form.formCode === code || form.id === code);
+  if (cached) return cached;
+  if (isWorkspaceOfflineMode() || (typeof navigator !== "undefined" && !navigator.onLine)) return null;
+
+  try {
+    const { data, error } = await supabase.rpc("get_published_workspace_form", { _form_code: code });
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) return null;
+
+    const form = mapRemoteRowToForm(row);
+    const existingIndex = local.findIndex((item) => item.id === form.id);
+    if (existingIndex >= 0) local[existingIndex] = form;
+    else local.unshift(form);
+    await saveLocalForms(local);
+    return form;
+  } catch (error) {
+    console.warn("[forms] Public form lookup failed", error);
+    return null;
+  }
 }
 
 export async function createForm(title: string, templateId?: string): Promise<FormDocument> {
@@ -629,15 +649,20 @@ export async function submitFormResponse(
   local[index] = updatedForm;
   await saveLocalForms(local);
 
-  try {
-    await supabase
-      .from(TBL)
-      .update({
-        schema_json: JSON.stringify(updatedForm),
-      })
-      .eq("id", formId);
-  } catch (e) {
-    console.warn("[forms] Failed to record response in Supabase", e);
+  if (!isWorkspaceOfflineMode() && (typeof navigator === "undefined" || navigator.onLine)) {
+    try {
+      const { data, error } = await supabase.rpc("submit_workspace_form_response", {
+        _form_code: form.formCode,
+        _response: newResponse as any,
+      });
+      if (error || data !== true) {
+        console.warn("[forms] Supabase rejected the public response", error);
+        return null;
+      }
+    } catch (error) {
+      console.warn("[forms] Failed to record response in Supabase", error);
+      return null;
+    }
   }
 
   return newResponse;
