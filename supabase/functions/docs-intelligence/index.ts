@@ -9,6 +9,14 @@ const corsHeaders = {
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
+function getGeminiApiKey(): { key: string; variable: string } {
+  for (const variable of ["GEMINI_API_KEY", "GOOGLE_GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"]) {
+    const key = Deno.env.get(variable)?.trim();
+    if (key) return { key, variable };
+  }
+  return { key: "", variable: "" };
+}
+
 const textActions: Record<string, string> = {
   summarize: "Summarise accurately, retaining important facts, names, dates, figures and conclusions. Do not add facts.",
   rewrite: "Rewrite for clarity, coherence and professional quality while preserving meaning, facts and intent.",
@@ -139,8 +147,18 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return respond({ error: "Request body must be a valid JSON object." }, 400);
   }
   const action = String(body.action || "");
-  const apiKey = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("GOOGLE_GEMINI_API_KEY") || "";
-  if (!apiKey) return respond({ error: "Dipa is not configured. Add GEMINI_API_KEY to Supabase Edge Function secrets." }, 503);
+  const configuredKey = getGeminiApiKey();
+  const apiKey = configuredKey.key;
+  if (!apiKey) return respond({ error: "Dipa is not configured. Add the Gemini API key to Supabase Edge Function secrets using GEMINI_API_KEY (recommended), GOOGLE_GEMINI_API_KEY, GOOGLE_API_KEY or GOOGLE_GENAI_API_KEY." }, 503);
+  if (action === "health") {
+    try {
+      await gemini(apiKey, "gemini-3.5-flash-lite", "Reply with exactly: OK.", { tokens: 32 });
+      return respond({ ok: true, gemini: "connected", model: "gemini-3.5-flash-lite" });
+    } catch (error) {
+      console.error("[docs-intelligence] health check failed:", error);
+      return respond({ ok: false, gemini: "unavailable", error: error instanceof Error ? error.message : "Gemini connection failed." }, 502);
+    }
+  }
   try {
     if (action === "historical_events_search") return await historical(apiKey, body);
     const text = String(body.text || "").trim();
