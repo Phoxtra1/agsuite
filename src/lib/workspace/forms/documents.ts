@@ -656,12 +656,12 @@ export async function submitFormResponse(
         _response: newResponse as any,
       });
       if (error || data !== true) {
-        console.warn("[forms] Supabase rejected the public response", error);
-        return null;
+        console.warn("[forms] Supabase did not confirm the public response; keeping the local-first submission", error);
       }
     } catch (error) {
-      console.warn("[forms] Failed to record response in Supabase", error);
-      return null;
+      // Forms are local-first: do not discard a respondent's completed answer
+      // because the remote service is temporarily unavailable.
+      console.warn("[forms] Remote response sync is pending; the local response is retained", error);
     }
   }
 
