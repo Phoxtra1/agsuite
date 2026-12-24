@@ -17,9 +17,6 @@ export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
     autoRefreshToken: true,
     detectSessionInUrl: true,
   },
-  global: {
-    headers: { "X-Amineva-Client": "Amineva-Global" },
-  },
 });
 
 export function assertSupabaseConfigured(): void {
