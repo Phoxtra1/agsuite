@@ -2,7 +2,7 @@ import { cleanModelJson, isExactISODate, isHttpUrl, publisherFromUrl } from "./h
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-amineva-client",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
@@ -165,6 +165,13 @@ Deno.serve(async (request: Request): Promise<Response> => {
       let analysis: Record<string, unknown>;
       try { analysis = JSON.parse(cleanModelJson(result.output)); }
       catch { throw new Error("Dipa Legal returned invalid structured data."); }
+      const listFields = ["legalIssues", "requiredInformation", "authorities", "strengths", "weaknesses", "opposingArguments"];
+      for (const field of listFields) {
+        if (!Array.isArray(analysis[field])) analysis[field] = [];
+      }
+      for (const field of ["documentContext", "primaryDomain", "recommendedPractitioner", "preliminaryAssessment"]) {
+        if (typeof analysis[field] !== "string") analysis[field] = "";
+      }
       analysis.analyzedAt = new Date().toISOString();
       analysis.disclaimer = String(analysis.disclaimer ||
         "This is preliminary document analysis, not legal advice. A qualified lawyer in the relevant jurisdiction must verify all findings and authorities.");
