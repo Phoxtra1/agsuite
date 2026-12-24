@@ -2,7 +2,8 @@
  * UserAppAccessManager — admin grid to grant / revoke per-app access.
  */
 import { useEffect, useState, useCallback } from "react";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
+import { getSealToken } from "@/lib/sealAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
