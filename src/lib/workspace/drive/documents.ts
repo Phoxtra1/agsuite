@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import { getWorkspaceUser, wsKey } from "@/lib/workspace/scope";
 import { deleteWorkspaceBlob, getWorkspaceBlob, moveWorkspaceBlob, putWorkspaceBlob } from "@/lib/workspace/localStore";
 
