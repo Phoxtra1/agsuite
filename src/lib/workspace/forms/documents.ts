@@ -338,6 +338,42 @@ async function saveLocalForms(records: FormDocument[]): Promise<void> {
   await writeWorkspaceCollection("amineva_forms", records);
 }
 
+interface PendingFormResponse {
+  id: string;
+  formCode: string;
+  response: FormResponse;
+}
+
+const PENDING_FORM_RESPONSES = "amineva_forms_pending_responses";
+
+async function queuePendingFormResponse(formCode: string, response: FormResponse): Promise<void> {
+  const pending = await readWorkspaceCollection<PendingFormResponse>(PENDING_FORM_RESPONSES);
+  if (pending.some((item) => item.id === response.id)) return;
+  pending.push({ id: response.id, formCode, response });
+  await writeWorkspaceCollection(PENDING_FORM_RESPONSES, pending);
+}
+
+async function flushPendingFormResponses(): Promise<void> {
+  if (isWorkspaceOfflineMode() || (typeof navigator !== "undefined" && !navigator.onLine)) return;
+  const pending = await readWorkspaceCollection<PendingFormResponse>(PENDING_FORM_RESPONSES);
+  if (!pending.length) return;
+  const remaining: PendingFormResponse[] = [];
+
+  for (const item of pending) {
+    try {
+      const { data, error } = await supabase.rpc("submit_workspace_form_response", {
+        _form_code: item.formCode,
+        _response: item.response as any,
+      });
+      if (error || data !== true) remaining.push(item);
+    } catch {
+      remaining.push(item);
+    }
+  }
+
+  await writeWorkspaceCollection(PENDING_FORM_RESPONSES, remaining);
+}
+
 async function getAuthenticatedUserId(): Promise<string> {
   if (isWorkspaceOfflineMode()) return getWorkspaceUser();
   try {
@@ -375,6 +411,7 @@ function mapRemoteRowToForm(row: any): FormDocument {
 }
 
 export async function listForms(): Promise<FormDocument[]> {
+  await flushPendingFormResponses();
   const userId = await getAuthenticatedUserId();
   if (!userId) return [];
 
@@ -424,6 +461,7 @@ export async function getFormById(id: string): Promise<FormDocument | null> {
 }
 
 export async function getFormByCode(code: string): Promise<FormDocument | null> {
+  await flushPendingFormResponses();
   const local = await getLocalForms();
   const cached = local.find((form) => form.formCode === code || form.id === code);
   if (cached) return cached;
@@ -649,19 +687,27 @@ export async function submitFormResponse(
   local[index] = updatedForm;
   await saveLocalForms(local);
 
+  let remoteSaved = false;
   if (!isWorkspaceOfflineMode() && (typeof navigator === "undefined" || navigator.onLine)) {
     try {
       const { data, error } = await supabase.rpc("submit_workspace_form_response", {
         _form_code: form.formCode,
         _response: newResponse as any,
       });
-      if (error || data !== true) {
-        console.warn("[forms] Supabase did not confirm the public response; keeping the local-first submission", error);
+      remoteSaved = !error && data === true;
+      if (!remoteSaved) {
+        console.warn("[forms] Supabase did not confirm the public response; keeping it in the local retry queue", error);
       }
     } catch (error) {
-      // Forms are local-first: do not discard a respondent's completed answer
-      // because the remote service is temporarily unavailable.
       console.warn("[forms] Remote response sync is pending; the local response is retained", error);
+    }
+  }
+
+  if (!remoteSaved) {
+    try {
+      await queuePendingFormResponse(form.formCode, newResponse);
+    } catch (error) {
+      console.warn("[forms] Could not queue the pending response for retry", error);
     }
   }
 
