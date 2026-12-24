@@ -2,3 +2,6 @@ project_id = "pdlrkarvmwttunmnxrgo"
 
 [functions.seal-auth]
 verify_jwt = false
+
+[functions.drive-share]
+verify_jwt = false
