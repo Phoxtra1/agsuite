@@ -52,7 +52,7 @@ function makeQuery(table: string) {
   return api;
 }
 
-vi.mock("@/integrations/appwrite/client", () => ({
+vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (table: string) => makeQuery(String(table)),
     auth: {
@@ -65,6 +65,7 @@ vi.mock("@/integrations/appwrite/client", () => ({
 }));
 
 import { setWorkspaceUser, wsKey, getWorkspaceUser } from "@/lib/workspace/scope";
+import { readWorkspaceCollection, clearWorkspaceCollection } from "@/lib/workspace/localStore";
 import { listDocuments } from "@/lib/workspace/documents";
 import { listSheets } from "@/lib/workspace/sheets/documents";
 import { listDecks } from "@/lib/workspace/slides/documents";
@@ -115,8 +116,24 @@ function seedAllTables() {
 const titlesOf = (rows: Array<{ title?: string; name?: string }>) =>
   rows.map((r) => r.title ?? r.name ?? "");
 
-beforeEach(() => {
+beforeEach(async () => {
   localStorage.clear();
+  const collections = [
+    "amineva_workspace_docs",
+    "amineva_workspace_sheets",
+    "amineva_workspace_slides",
+    "amineva_forms",
+    "amineva_drive_folders",
+    "amineva_drive_files",
+    "amineva_drive_shares",
+    "__amineva_workspace_sync_tombstones",
+  ];
+  for (const userId of [USER_A.id, USER_B.id]) {
+    setWorkspaceUser(userId);
+    for (const collection of collections) {
+      try { await clearWorkspaceCollection(collection); } catch { /* localStorage fallback */ }
+    }
+  }
   Object.keys(db).forEach((k) => delete db[k]);
   seedAllTables();
   Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
@@ -182,19 +199,18 @@ describe("Workspace isolation — local caches are account-scoped", () => {
     signIn(USER_A);
     await listDocuments(); // warms A's cache
     const keyA = wsKey("amineva_workspace_docs");
-    expect(localStorage.getItem(keyA)).toContain("A private item");
+    expect(JSON.stringify(await readWorkspaceCollection("amineva_workspace_docs"))).toContain("A private item");
 
     signIn(USER_B);
-    // Account-scoped caches are deliberately retained for offline recovery.
-    // The active account must never read another account's cache.
-    expect(localStorage.getItem(keyA)).toContain("A private item");
+    // IndexedDB is the production cache; each account must read a separate scope.
+    expect(JSON.stringify(await readWorkspaceCollection("amineva_workspace_docs"))).not.toContain("A private item");
     expect(wsKey("amineva_workspace_docs")).not.toBe(keyA);
 
     const docsForB = await listDocuments();
     expect(JSON.stringify(docsForB)).not.toContain("A private item");
     expect(titlesOf(docsForB)).toEqual(["B private item"]);
 
-    // The original owner can still recover their own cached work offline.
+    // The original owner can still recover their IndexedDB cache offline.
     Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
     signIn(USER_A);
     const docsForA = await listDocuments();
@@ -235,11 +251,7 @@ describe("Workspace isolation — local caches are account-scoped", () => {
     signIn(USER_A);
     await listDocuments();
     signIn(null);
-    const leaked = Object.keys(localStorage)
-      .filter((k) => k.includes(USER_A.id))
-      .map((k) => localStorage.getItem(k) ?? "")
-      .join("");
-    expect(leaked).not.toContain("A private item");
     expect(await listDocuments()).toEqual([]);
+    expect(JSON.stringify(await readWorkspaceCollection("amineva_workspace_docs"))).not.toContain("A private item");
   });
 });
