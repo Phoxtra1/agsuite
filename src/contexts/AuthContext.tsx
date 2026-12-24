@@ -9,7 +9,6 @@ import React, {
 } from "react";
 import { supabase, assertSupabaseConfigured, isSupabaseConfigured } from "@/integrations/supabase/client";
 import { clearLast2FAVerified } from "@/lib/stepUpAuth";
-import { checkLoginDevice } from "@/lib/auth/loginAlert";
 import { resetClientState } from "@/lib/auth/resetClientState";
 import { setWorkspaceUser } from "@/lib/workspace/scope";
 import { setWorkspaceOfflineMode } from "@/lib/workspace/localAccess";
@@ -98,10 +97,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setIsAuthenticated(!!mapped);
         setIsLoading(false);
  
-        // Trigger device check on sign-in events (non-blocking)
-        if (event === "SIGNED_IN" && session?.user) {
-          checkLoginDevice();
-        }
       }
     );
 
@@ -145,8 +140,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       handleUserChange(mapped?.id ?? null);
       setUser(mapped);
       setIsAuthenticated(true);
-      // Non-blocking device check
-      checkLoginDevice();
     } finally {
       setIsLoading(false);
       authActionInProgress.current = false;
