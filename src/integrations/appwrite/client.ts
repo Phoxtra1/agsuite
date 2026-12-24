@@ -854,8 +854,8 @@ const appwriteSupabase = {
 
 
 /**
- * Lovable Cloud is the only remote backend. The legacy Appwrite adapter above
- * is retained only for type compatibility and is never selected at runtime.
+ * Legacy compatibility export. New and active application code imports the
+ * native Supabase client directly. Appwrite adapters remain dormant for reference.
  */
 import { supabase as cloudClient } from "@/integrations/supabase/client";
 void appwriteSupabase;
