@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-// Mock Supabase/Appwrite client for Drive unit testing
-vi.mock("@/integrations/appwrite/client", () => {
+// Mock the active Supabase client for Drive unit testing
+vi.mock("@/integrations/supabase/client", () => {
   const queryBuilder = {
     select: vi.fn().mockReturnThis(),
     eq: vi.fn().mockReturnThis(),
@@ -14,6 +14,7 @@ vi.mock("@/integrations/appwrite/client", () => {
     update: vi.fn().mockReturnValue({
       eq: vi.fn().mockResolvedValue({ data: null, error: null }),
     }),
+    upsert: vi.fn().mockResolvedValue({ data: [], error: null }),
     delete: vi.fn().mockReturnValue({
       eq: vi.fn().mockResolvedValue({ data: null, error: null }),
     }),
@@ -25,7 +26,9 @@ vi.mock("@/integrations/appwrite/client", () => {
       from: () => queryBuilder,
       auth: {
         getUser: async () => ({ data: { user: { id: "usr-demo", email: "demo@amineva.com" } }, error: null }),
+        getSession: async () => ({ data: { session: { user: { id: "usr-demo", email: "demo@amineva.com" } } }, error: null }),
       },
+      rpc: vi.fn().mockResolvedValue({ data: null, error: null }),
       storage: {
         from: () => ({
           upload: async () => ({ data: null, error: null }),
