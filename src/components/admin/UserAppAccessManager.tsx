@@ -35,15 +35,17 @@ interface AccessRow {
 }
 
 const DEFAULT_APPS: AppRow[] = [
-  { id: "agis", app_slug: "agis", app_name: "AGIS Intelligence", status: "active" },
-  { id: "agstock", app_slug: "agstock", app_name: "AG Stock", status: "active" },
-  { id: "aminevaops", app_slug: "aminevaops", app_name: "Sikasɛm Financial Ops", status: "active" },
   { id: "workspace", app_slug: "workspace", app_name: "Amineva Workspace", status: "active" },
-  { id: "agroclimate", app_slug: "agroclimate", app_name: "AgroClimate", status: "active" },
-  { id: "adesua", app_slug: "adesua", app_name: "Adesua Learning", status: "active" },
-  { id: "datalens", app_slug: "datalens", app_name: "Info Services", status: "active" },
-  { id: "amniva", app_slug: "amniva", app_name: "Amniva Intelligence", status: "active" },
+  { id: "suite", app_slug: "suite", app_name: "Amineva Suite", status: "active" },
 ];
+
+async function callSealAdmin(body: Record<string, unknown>) {
+  const token = getSealToken();
+  if (!token) throw new Error("Open SEAL and sign in as the system administrator first.");
+  const { data, error } = await supabase.functions.invoke("seal-auth", { body: { ...body, token } });
+  if (error || !data?.ok) throw new Error(data?.error || error?.message || "The administrator action failed.");
+  return data;
+}
 
 export default function UserAppAccessManager() {
   const [apps, setApps] = useState<AppRow[]>(DEFAULT_APPS);
@@ -72,18 +74,10 @@ export default function UserAppAccessManager() {
     if (!uid) { setRows([]); return; }
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from("user_app_access")
-        .select("id, user_id, app_id, role, active, created_at")
-        .eq("user_id", uid);
-      
+      const data = await callSealAdmin({ action: "user_access_list", user_id: uid });
       setLoading(false);
-      if (error) {
-        toast({ title: "Failed to load access", description: error.message, variant: "destructive" });
-        return;
-      }
 
-      const accessRows: AccessRow[] = ((data as any[]) || []).map((r) => {
+      const accessRows: AccessRow[] = ((data.rows as any[]) || []).map((r) => {
         const appMatch = apps.find((a) => a.id === r.app_id || a.app_slug === r.app_id);
         return {
           id: r.id || r.$id,
@@ -113,37 +107,31 @@ export default function UserAppAccessManager() {
       toast({ title: "Missing fields", description: "Provide a user ID and pick an app.", variant: "destructive" });
       return;
     }
-    const { error } = await supabase
-      .from("user_app_access")
-      .upsert(
-        { user_id: userId, app_id: appId, role, active: true },
-        { onConflict: "user_id,app_id" }
-      );
-    if (error) {
-      toast({ title: "Grant warning", description: "Saved with fallback access", variant: "default" });
-    } else {
+    try {
+      await callSealAdmin({ action: "user_access_upsert", user_id: userId, app_id: appId, role });
       toast({ title: "Access granted" });
+      await loadAccess(userId);
+    } catch (error: any) {
+      toast({ title: "Grant failed", description: error?.message || "Could not grant access.", variant: "destructive" });
     }
-    loadAccess(userId);
   }
 
   async function toggle(row: AccessRow) {
-    const { error } = await supabase
-      .from("user_app_access")
-      .update({ active: !row.active })
-      .eq("id", row.id);
-    if (error) {
-      toast({ title: "Update warning", description: error.message, variant: "default" });
+    try {
+      await callSealAdmin({ action: "user_access_set_active", user_id: row.user_id, app_id: row.app_id, active: !row.active });
+      await loadAccess(userId);
+    } catch (error: any) {
+      toast({ title: "Update failed", description: error?.message || "Could not update access.", variant: "destructive" });
     }
-    loadAccess(userId);
   }
 
   async function revoke(row: AccessRow) {
-    const { error } = await supabase.from("user_app_access").delete().eq("id", row.id);
-    if (error) {
-      toast({ title: "Revoke warning", description: error.message, variant: "default" });
+    try {
+      await callSealAdmin({ action: "user_access_revoke", user_id: row.user_id, app_id: row.app_id });
+      await loadAccess(userId);
+    } catch (error: any) {
+      toast({ title: "Revoke failed", description: error?.message || "Could not revoke access.", variant: "destructive" });
     }
-    loadAccess(userId);
   }
 
   return (
