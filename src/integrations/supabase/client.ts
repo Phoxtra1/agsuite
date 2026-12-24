@@ -30,7 +30,7 @@ export const supabase = createClient(clientUrl, clientKey, {
 export function assertSupabaseConfigured(): void {
   if (!isSupabaseConfigured) {
     throw new Error(
-      "Supabase authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in the deployment environment."
+      "Supabase authentication is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_ANON_KEY) in the deployment environment."
     );
   }
 }
