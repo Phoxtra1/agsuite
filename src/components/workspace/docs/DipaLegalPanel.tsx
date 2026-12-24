@@ -71,26 +71,21 @@ export function DipaLegalPanel({ editor, onClose }: DipaLegalPanelProps) {
 
     setAnalyzing(true);
     try {
-      // 1. Attempt API invocation via edge function
       const { data, error } = await supabase.functions.invoke("docs-intelligence", {
         body: { action: "dipa_legal_analysis", text },
       });
 
-      if (!error && data?.analysis) {
-        setAnalysis(data.analysis);
-        toast({ title: "Dipa Legal Assessment Ready", description: "Comprehensive legal audit completed." });
-        return;
-      }
-
-      // 2. Perform deep client-side factual legal extraction fallback
-      const localResult = generateDynamicLegalAnalysis(text);
-      setAnalysis(localResult);
-      toast({ title: "Dipa Legal Assessment Ready", description: "Document legal audit complete." });
+      if (error) throw error;
+      if (!data?.analysis) throw new Error(data?.error || "Dipa Legal returned no assessment.");
+      setAnalysis(data.analysis);
+      toast({ title: "Dipa Legal Assessment Ready", description: "Gemini-powered assessment completed." });
     } catch (e: any) {
-      console.warn("Legal AI Edge invoke note, using dynamic legal engine:", e);
-      const localResult = generateDynamicLegalAnalysis(text);
-      setAnalysis(localResult);
-      toast({ title: "Dipa Legal Audit Generated" });
+      console.error("Dipa Legal Edge Function failed:", e);
+      toast({
+        title: "Dipa Legal is temporarily unavailable",
+        description: e?.message || "Please check the connection and try again.",
+        variant: "destructive" as any,
+      });
     } finally {
       setAnalyzing(false);
     }
