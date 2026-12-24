@@ -91,10 +91,10 @@ export async function verifySealCode(code: string): Promise<SealResult> {
   clearSealSession();
   const normalizedCode = code.trim();
 
-  if (!/^[A-Za-z0-9]{1,128}$/.test(normalizedCode)) {
+  if (!normalizedCode || normalizedCode.length > 256) {
     return {
       success: false,
-      error: "Enter an alphanumeric System Manager Code.",
+      error: "Enter the administrator access code (maximum 256 characters).",
     };
   }
 
