@@ -312,20 +312,12 @@ export function AuthDiagnosticsPanel() {
                   <span className="text-xs text-foreground font-medium">user_app_access</span>
                   {state.dbAccess.userAppAccess ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <AlertCircle className="h-4 w-4 text-amber-500" />}
                 </div>
-                <div className="flex items-center justify-between p-2 rounded-md border border-border bg-muted/40">
-                  <span className="text-xs text-foreground font-medium"></span>
-                  {state.dbAccess.moduleAccess ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <AlertCircle className="h-4 w-4 text-amber-500" />}
-                </div>
               </div>
             </div>
 
             <div className="space-y-2 pt-2">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Storage Buckets</span>
               <div className="grid grid-cols-2 gap-2">
-                <div className="flex items-center justify-between p-2 rounded-md border border-border bg-muted/40">
-                  <span className="text-xs text-foreground font-medium"></span>
-                  {state.storageAccess.assetsBucket ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <AlertCircle className="h-4 w-4 text-amber-500" />}
-                </div>
                 <div className="flex items-center justify-between p-2 rounded-md border border-border bg-muted/40">
                   <span className="text-xs text-foreground font-medium">workspace-drive</span>
                   {state.storageAccess.driveBucket ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <AlertCircle className="h-4 w-4 text-amber-500" />}
