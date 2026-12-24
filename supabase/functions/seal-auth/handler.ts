@@ -83,7 +83,7 @@ const product = z.object({
 });
 
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("login"), code: z.string().regex(/^[A-Za-z0-9]{1,128}$/) }),
+  z.object({ action: z.literal("login"), code: z.string().min(1).max(256) }),
   z.object({ action: z.literal("session"), token: z.string().min(1).max(4096) }),
   z.object({ action: z.literal("product_upsert"), token: z.string().min(1).max(4096), product }),
   z.object({ action: z.literal("product_delete"), token: z.string().min(1).max(4096), id: z.string().min(1).max(80) }),
