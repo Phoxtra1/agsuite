@@ -1,15 +1,4 @@
-/**
- * App Access — centralized authorization check via Appwrite.
- *
- * Authentication verifies WHO the user is.
- * This module verifies WHICH modules/apps they may enter.
- */
-import { databases, APPWRITE_DB_ID } from "@/lib/appwrite";
-import { Query } from "appwrite";
-import { supabase, activeBackendProvider } from "@/integrations/appwrite/client";
-
-const DB_ID = APPWRITE_DB_ID;
-const MODULE_ACCESS_COLLECTION_ID = "module_access";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface AppAccess {
   allowed: boolean;
@@ -19,71 +8,48 @@ export interface AppAccess {
   permissions?: Record<string, unknown>;
 }
 
+/** Authorization is resolved only from the active Supabase account's app grant. */
 export async function loadAppAccess(userId: string, appSlug: string): Promise<AppAccess> {
-  try {
-    if (activeBackendProvider === "supabase") {
-      const { data: rows, error } = await supabase
-        .from(MODULE_ACCESS_COLLECTION_ID)
-        .select("moduleId, granted")
-        .eq("userId", userId)
-        .eq("moduleId", appSlug)
-        .limit(1);
-      if (!error && rows && rows.length > 0) {
-        const row = rows[0] as { moduleId?: string; granted?: boolean };
-        return {
-          allowed: row.granted ?? true,
-          appSlug,
-          appId: row.moduleId as string,
-          role: "user",
-          permissions: {},
-        };
-      }
-    } else {
-      const res = await databases.listDocuments(DB_ID, MODULE_ACCESS_COLLECTION_ID, [
-        Query.equal("userId", userId),
-        Query.equal("moduleId", appSlug),
-        Query.limit(1),
-      ]);
+  if (!userId || !appSlug) return { allowed: false, appSlug };
 
-      if (res.documents.length > 0) {
-        const doc = res.documents[0];
-        return {
-          allowed: doc.granted ?? true,
-          appSlug,
-          appId: doc.moduleId as string,
-          role: "user",
-          permissions: {},
-        };
-      }
+  try {
+    const { data: app, error: appError } = await supabase
+      .from("applications")
+      .select("id, app_slug, status")
+      .eq("app_slug", appSlug)
+      .eq("status", "active")
+      .maybeSingle();
+
+    if (appError || !app) {
+      if (appError) console.error("[appAccess] Application lookup failed:", appError);
+      return { allowed: false, appSlug };
     }
 
-    // Check user metadata / prefs registered_product for per-app isolation
-    const { data } = await supabase.auth.getUser();
-    const user = data?.user;
-    if (user && user.id === userId) {
-      const regProduct =
-        user.user_metadata?.registered_product ||
-        user.user_metadata?.registered_app ||
-        user.app_metadata?.registered_product;
+    const { data: grant, error: grantError } = await supabase
+      .from("user_app_access")
+      .select("app_id, role, permissions, active")
+      .eq("user_id", userId)
+      .eq("app_id", app.id)
+      .maybeSingle();
 
-      if (regProduct && appSlug !== "suite" && regProduct !== appSlug) {
-        return {
-          allowed: false,
-          appSlug,
-          role: "user",
-          permissions: {},
-        };
-      }
+    if (grantError) {
+      console.error("[appAccess] Access grant lookup failed:", grantError);
+      return { allowed: false, appSlug, appId: app.id };
+    }
+
+    if (!grant || grant.active !== true) {
+      return { allowed: false, appSlug, appId: app.id };
     }
 
     return {
       allowed: true,
       appSlug,
-      role: "user",
-      permissions: {},
+      appId: app.id,
+      role: grant.role || "user",
+      permissions: grant.permissions || {},
     };
   } catch (error) {
-    console.error("[appAccess] Appwrite lookup failed:", error);
-    return { allowed: true, appSlug };
+    console.error("[appAccess] Supabase authorization lookup failed:", error);
+    return { allowed: false, appSlug };
   }
 }
