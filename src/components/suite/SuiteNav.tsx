@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { clearSealSession, getSealSession } from '@/lib/sealAuth';
-import { ROLE_LABELS } from '@/types/auth';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -14,10 +13,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Sun, Moon, LogOut, User, Settings, LayoutDashboard, Package, HelpCircle, Workflow, Terminal, Megaphone, UserCircle, SlidersHorizontal } from 'lucide-react';
+import { Sun, Moon, LogOut, User, Settings, LayoutDashboard, Terminal, UserCircle, SlidersHorizontal } from 'lucide-react';
 import amvLogo from '@/assets/amv_logo.png';
 
-type TabView = 'overview' | 'console' | 'coms' | 'profile' | 'settings';
+type TabView = 'overview' | 'console' | 'profile' | 'settings';
 
 interface SuiteNavProps {
   currentTab: TabView;
@@ -36,9 +35,6 @@ export function SuiteNav({ currentTab, onTabChange, isAdmin }: SuiteNavProps) {
     .join('')
     .toUpperCase()
     .slice(0, 2) || 'M';
-
-  // Get role label - default to "Manager" for admin users in preview
-  const roleLabel = user?.role ? ROLE_LABELS[user.role] : (isAdmin ? 'Manager' : 'User');
 
   const sealSession = getSealSession();
 
@@ -100,16 +96,6 @@ export function SuiteNav({ currentTab, onTabChange, isAdmin }: SuiteNavProps) {
             >
               <Terminal className="h-4 w-4" />
               <span className="text-sm">Amineva Console</span>
-            </Button>
-            <Button
-              variant="ghost"
-              onClick={() => onTabChange('coms')}
-              className={`w-full justify-start gap-3 h-11 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground ${
-                currentTab === 'coms' ? 'bg-sidebar-accent text-sidebar-accent-foreground font-medium' : ''
-              }`}
-            >
-              <Megaphone className="h-4 w-4" />
-              <span className="text-sm">ComsSystem</span>
             </Button>
           </>
         )}
