@@ -3,10 +3,10 @@ import { invalidateShareToken, createDocument, getDocument, updateDocument } fro
 import { createSheet, getSheet, updateSheet } from "@/lib/workspace/sheets/documents";
 import { createDeck, getDeck, updateDeck } from "@/lib/workspace/slides/documents";
 import { createForm, getFormById, updateForm } from "@/lib/workspace/forms/documents";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 
 // Mock Supabase client
-vi.mock("@/integrations/appwrite/client", () => {
+vi.mock("@/integrations/supabase/client", () => {
   const updateMock = vi.fn().mockReturnValue({
     eq: vi.fn().mockResolvedValue({ data: null, error: null }),
   });
@@ -18,6 +18,7 @@ vi.mock("@/integrations/appwrite/client", () => {
   const fromMock = vi.fn().mockReturnValue({
     update: updateMock,
     insert: insertMock,
+    upsert: vi.fn().mockResolvedValue({ data: [], error: null }),
   });
   return {
     supabase: {

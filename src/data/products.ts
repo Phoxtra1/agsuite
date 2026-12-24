@@ -108,7 +108,7 @@ export async function fetchAdminProducts(): Promise<ProductData[]> {
   return result;
 }
 
-/** Saves to Lovable Cloud through the admin service; throws when the server rejects it. */
+/** Saves through the Supabase SEAL edge function; throws when the server rejects it. */
 export async function upsertProduct(product: ProductData): Promise<boolean> {
   const p = productToDocPayload(product);
   await callAdmin({ action: "product_upsert", product: { ...p, short_name: p.short_name || null, description: p.description || null, url: p.url || null, admin_url: p.admin_url || null, category: null } });

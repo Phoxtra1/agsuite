@@ -44,10 +44,8 @@ interface DiagnosticState {
     profiles: boolean;
     products: boolean;
     userAppAccess: boolean;
-    moduleAccess: boolean;
   };
   storageAccess: {
-    assetsBucket: boolean;
     driveBucket: boolean;
   };
   lastError: string | null;
@@ -69,10 +67,8 @@ const initial: DiagnosticState = {
     profiles: false,
     products: false,
     userAppAccess: false,
-    moduleAccess: false,
   },
   storageAccess: {
-    assetsBucket: false,
     driveBucket: false,
   },
   lastError: null,
@@ -135,19 +131,15 @@ export function AuthDiagnosticsPanel() {
         } else errors.push(verified.error?.message ?? "User session validation failed.");
       }
 
-      const [profiles, access, modules, assets, drive] = await Promise.all([
+      const [profiles, access, drive] = await Promise.all([
         supabase.from("profiles").select("id").limit(1),
         supabase.from("user_app_access").select("id").limit(1),
-        supabase.from("module_access").select("id").limit(1),
-        supabase.storage.from("suite_assets").list("", { limit: 1 }),
         supabase.storage.from("workspace-drive").list("", { limit: 1 }),
       ]);
       next.dbAccess.profiles = probeSucceeded(profiles);
       next.dbAccess.userAppAccess = probeSucceeded(access);
-      next.dbAccess.moduleAccess = probeSucceeded(modules);
-      next.storageAccess.assetsBucket = probeSucceeded(assets);
       next.storageAccess.driveBucket = probeSucceeded(drive);
-      for (const [label, result] of [["profiles", profiles], ["user_app_access", access], ["module_access", modules], ["suite_assets", assets], ["workspace-drive", drive]] as const) {
+      for (const [label, result] of [["profiles", profiles], ["user_app_access", access], ["workspace-drive", drive]] as const) {
         if (result.error) errors.push(`${label}: ${result.error.message}`);
       }
     } catch {
@@ -211,7 +203,7 @@ export function AuthDiagnosticsPanel() {
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-semibold text-foreground text-sm">Lovable Cloud</span>
+                <span className="font-semibold text-foreground text-sm">Supabase project</span>
                 <Badge variant="outline" className="text-xs">{refreshing ? "Checking…" : state.serverHealthy ? "Product read succeeded" : "Product read unavailable"}</Badge>
               </div>
               <p className="text-xs text-muted-foreground">
@@ -259,7 +251,7 @@ export function AuthDiagnosticsPanel() {
                 {state.sessionStatus === "loading" ? "Validating…" : state.sessionStatus === "active" ? "Session Active" : "Signed Out"}
               </Badge>
             </CardTitle>
-            <CardDescription>Lovable Cloud user session, separate from administrator access</CardDescription>
+            <CardDescription>Supabase project user session, separate from administrator access</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex justify-between items-center py-1.5 border-b border-border">
@@ -320,20 +312,12 @@ export function AuthDiagnosticsPanel() {
                   <span className="text-xs text-foreground font-medium">user_app_access</span>
                   {state.dbAccess.userAppAccess ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <AlertCircle className="h-4 w-4 text-amber-500" />}
                 </div>
-                <div className="flex items-center justify-between p-2 rounded-md border border-border bg-muted/40">
-                  <span className="text-xs text-foreground font-medium">module_access</span>
-                  {state.dbAccess.moduleAccess ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <AlertCircle className="h-4 w-4 text-amber-500" />}
-                </div>
               </div>
             </div>
 
             <div className="space-y-2 pt-2">
               <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Storage Buckets</span>
               <div className="grid grid-cols-2 gap-2">
-                <div className="flex items-center justify-between p-2 rounded-md border border-border bg-muted/40">
-                  <span className="text-xs text-foreground font-medium">suite_assets</span>
-                  {state.storageAccess.assetsBucket ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <AlertCircle className="h-4 w-4 text-amber-500" />}
-                </div>
                 <div className="flex items-center justify-between p-2 rounded-md border border-border bg-muted/40">
                   <span className="text-xs text-foreground font-medium">workspace-drive</span>
                   {state.storageAccess.driveBucket ? <CheckCircle className="h-4 w-4 text-emerald-500" /> : <AlertCircle className="h-4 w-4 text-amber-500" />}

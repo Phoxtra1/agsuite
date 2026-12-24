@@ -63,12 +63,6 @@ const AccessDenied = lazyWithRetry(() => import("./pages/AccessDenied"));
 
 const queryClient = new QueryClient();
 
-const isPreview = (): boolean => {
-  if (typeof window === "undefined") return false;
-  const host = window.location.hostname;
-  return ["lovable.app", "lovableproject.com", "localhost", "127.0.0.1"].some(h => host.includes(h));
-};
-
 const AminevaLoader = ({ onFinish }: { onFinish?: () => void }) => {
   const [progress, setProgress] = useState(0);
   const [phase, setPhase] = useState(0);
@@ -204,11 +198,6 @@ function SuiteGuard() {
 
   useEffect(() => {
     let active = true;
-    if (isPreview()) {
-      setAllowed(true);
-      setChecked(true);
-      return;
-    }
     if (!isSealAuthenticated()) {
       setAllowed(false);
       setChecked(true);
@@ -234,7 +223,7 @@ function SuiteGuard() {
 
 function PublicHome() {
   // If seal-authenticated, redirect to Suite
-  if (!isPreview() && isSealAuthenticated()) {
+  if (isSealAuthenticated()) {
     return <Navigate to="/suite" replace />;
   }
 
@@ -319,7 +308,7 @@ function AppRoutes() {
         {/* Seal (hidden admin entry) */}
         <Route path="/seal" element={<Seal />} />
 
-        {/* Suite routes: /suite, /suite/console, /suite/coms, /suite/profile, /suite/settings */}
+        {/* Suite routes: /suite, /suite/console, /suite/profile, /suite/settings */}
         <Route path="/suite/*" element={<SuiteGuard />} />
 
         {/* Workspace — productivity & data intelligence hub */}
@@ -344,7 +333,6 @@ function AppRoutes() {
 
         {/* Legacy/shorthand redirects → canonical /suite/* (preserves login context) */}
         <Route path="/console" element={<Navigate to="/suite/console" replace />} />
-        <Route path="/coms" element={<Navigate to="/suite/coms" replace />} />
         <Route path="/profile" element={<Navigate to="/suite/profile" replace />} />
         <Route path="/settings" element={<Navigate to="/suite/settings" replace />} />
 

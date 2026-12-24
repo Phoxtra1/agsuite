@@ -2,10 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AdminProductLinks } from './AdminProductLinks';
 import { AdminPanel } from './AdminPanel';
 import { AuthDiagnosticsPanel } from './AuthDiagnosticsPanel';
-import { EmailDeliveryPanel } from './EmailDeliveryPanel';
 import UserAppAccessManager from './UserAppAccessManager';
-import { DiscoveryLibraryPanel } from './DiscoveryLibraryPanel';
-import { HardwareIntegrationPanel } from './HardwareIntegrationPanel';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -15,30 +12,21 @@ import {
   LayoutDashboard,
   Settings,
   ShieldCheck,
-  Mail,
   KeyRound,
-  Boxes,
   Clock,
-  LibraryBig,
 } from 'lucide-react';
 
 type SectionId =
   | 'overview'
   | 'products'
   | 'auth-diagnostics'
-  | 'email-delivery'
-  | 'app-access'
-  | 'discovery-library'
-  | 'hardware-integrations';
+  | 'app-access';
 
 const SECTIONS: { id: SectionId; label: string; icon: React.ElementType; hint: string }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard, hint: 'Live snapshot' },
   { id: 'products', label: 'Product Registry', icon: Settings, hint: 'Internal registry' },
   { id: 'auth-diagnostics', label: 'Live Auth Diagnostics', icon: ShieldCheck, hint: 'Cloud checks & session events' },
-  { id: 'email-delivery', label: 'Email Delivery', icon: Mail, hint: 'Delivery statuses' },
   { id: 'app-access', label: 'User Access', icon: KeyRound, hint: 'Per-app grants' },
-  { id: 'discovery-library', label: 'Discovery Library', icon: LibraryBig, hint: 'Publication review' },
-  { id: 'hardware-integrations', label: 'Hardware & Integrations', icon: Boxes, hint: 'Shared product integration framework' },
 ];
 
 function StatCard({
@@ -88,7 +76,7 @@ export function AminevaConsole() {
         <div>
           <h2 className="text-2xl font-bold text-foreground">Amineva Console</h2>
           <p className="text-sm text-muted-foreground">
-            Central control for products, access, real-time diagnostics and delivery
+            Central control for products, access and authentication diagnostics
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -103,7 +91,7 @@ export function AminevaConsole() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3">
-        <StatCard icon={Boxes} label="Registry products" value={adminProducts.length} />
+        <StatCard icon={Settings} label="Registry products" value={adminProducts.length} />
         <StatCard
           icon={Clock}
           label="Console time"
@@ -159,10 +147,7 @@ export function AminevaConsole() {
           )}
           {section === 'products' && <AdminPanel />}
           {section === 'auth-diagnostics' && <AuthDiagnosticsPanel />}
-          {section === 'email-delivery' && <EmailDeliveryPanel />}
           {section === 'app-access' && <UserAppAccessManager />}
-          {section === 'discovery-library' && <DiscoveryLibraryPanel />}
-          {section === 'hardware-integrations' && <HardwareIntegrationPanel />}
         </div>
       </div>
     </div>

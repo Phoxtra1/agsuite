@@ -87,6 +87,10 @@ const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("session"), token: z.string().min(1).max(4096) }),
   z.object({ action: z.literal("product_upsert"), token: z.string().min(1).max(4096), product }),
   z.object({ action: z.literal("product_delete"), token: z.string().min(1).max(4096), id: z.string().min(1).max(80) }),
+  z.object({ action: z.literal("user_access_list"), token: z.string().min(1).max(4096), user_id: z.string().uuid() }),
+  z.object({ action: z.literal("user_access_upsert"), token: z.string().min(1).max(4096), user_id: z.string().uuid(), app_id: z.string().uuid(), role: z.string().min(1).max(40) }),
+  z.object({ action: z.literal("user_access_set_active"), token: z.string().min(1).max(4096), user_id: z.string().uuid(), app_id: z.string().uuid(), active: z.boolean() }),
+  z.object({ action: z.literal("user_access_revoke"), token: z.string().min(1).max(4096), user_id: z.string().uuid(), app_id: z.string().uuid() }),
 ]);
 
 export async function handler(req: Request): Promise<Response> {
@@ -122,16 +126,63 @@ export async function handler(req: Request): Promise<Response> {
       return json({ error: "Your admin session has expired. Sign in again." }, 401);
     }
 
+    const adminDb = database();
+
     if (body.action === "product_upsert") {
-      const { error } = await database().from("products").upsert(
+      const { error } = await adminDb.from("products").upsert(
         { ...body.product, updated_at: new Date().toISOString() },
         { onConflict: "id" },
       );
       return error ? json({ error: error.message }, 500) : json({ ok: true });
     }
 
-    const { error } = await database().from("products").delete().eq("id", body.id);
-    return error ? json({ error: error.message }, 500) : json({ ok: true });
+    if (body.action === "product_delete") {
+      const { error } = await adminDb.from("products").delete().eq("id", body.id);
+      return error ? json({ error: error.message }, 500) : json({ ok: true });
+    }
+
+    if (body.action === "user_access_list") {
+      const { data, error } = await adminDb
+        .from("user_app_access")
+        .select("id, user_id, app_id, role, active, created_at")
+        .eq("user_id", body.user_id)
+        .order("created_at", { ascending: true });
+      return error ? json({ error: error.message }, 500) : json({ ok: true, rows: data || [] });
+    }
+
+    if (body.action === "user_access_upsert") {
+      const { error } = await adminDb.from("user_app_access").upsert(
+        {
+          user_id: body.user_id,
+          app_id: body.app_id,
+          role: body.role,
+          active: true,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id,app_id" },
+      );
+      return error ? json({ error: error.message }, 500) : json({ ok: true });
+    }
+
+    if (body.action === "user_access_set_active") {
+      const { error } = await adminDb
+        .from("user_app_access")
+        .update({ active: body.active, updated_at: new Date().toISOString() })
+        .eq("user_id", body.user_id)
+        .eq("app_id", body.app_id);
+      return error ? json({ error: error.message }, 500) : json({ ok: true });
+    }
+
+    if (body.action === "user_access_revoke") {
+      const { error } = await adminDb
+        .from("user_app_access")
+        .update({ active: false, updated_at: new Date().toISOString() })
+        .eq("user_id", body.user_id)
+        .eq("app_id", body.app_id);
+      return error ? json({ error: error.message }, 500) : json({ ok: true });
+    }
+
+    return json({ error: "Unsupported admin action." }, 400);
   } catch (error) {
     console.error("seal-auth", error);
     return json({ error: "Admin service error." }, 500);

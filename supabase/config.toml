@@ -1,4 +1,7 @@
-project_id = "qtvkjytszsbjulhgmnan"
+project_id = "pdlrkarvmwttunmnxrgo"
 
-[functions.amineva-device-ingest]
-verify_jwt = true
+[functions.seal-auth]
+verify_jwt = false
+
+[functions.drive-share]
+verify_jwt = false

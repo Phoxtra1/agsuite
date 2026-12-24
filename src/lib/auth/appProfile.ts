@@ -1,7 +1,4 @@
-/**
- * App Profile — strict per-(user, app) profile loader via Appwrite.
- */
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 
 export interface AppProfile {
   id: string;
@@ -20,38 +17,26 @@ export async function loadAppProfile(
 ): Promise<AppProfile | null> {
   if (!userId || !appId) return null;
 
-  try {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, userId, email, full_name, avatar_url, role, onboardingComplete")
-      .eq("userId", userId)
-      .maybeSingle();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, user_id, app_id, display_name, avatar_url, role, status, metadata")
+    .eq("user_id", userId)
+    .eq("app_id", appId)
+    .maybeSingle();
 
-    if (data) {
-      return {
-        id: (data as any).id || (data as any).$id || `prof-${userId}`,
-        user_id: userId,
-        app_id: appId,
-        display_name: (data as any).full_name || (data as any).display_name || "Suite User",
-        avatar_url: (data as any).avatar_url || null,
-        role: (data as any).role || "user",
-        status: "active",
-        metadata: {},
-      };
-    }
-  } catch (err) {
-    console.warn("[appProfile] Appwrite lookup fallback:", err);
+  if (error) {
+    console.error("[appProfile] Supabase profile lookup failed:", error);
+    return null;
   }
 
-  // Self-healing default profile for authenticating user
-  return {
-    id: `prof-${userId}`,
-    user_id: userId,
-    app_id: appId,
-    display_name: "Suite User",
-    avatar_url: null,
-    role: "user",
-    status: "active",
-    metadata: {},
-  };
+  return data ? {
+    id: data.id,
+    user_id: data.user_id,
+    app_id: data.app_id,
+    display_name: data.display_name,
+    avatar_url: data.avatar_url,
+    role: data.role || "user",
+    status: data.status || "active",
+    metadata: (data.metadata as Record<string, unknown>) || {},
+  } : null;
 }

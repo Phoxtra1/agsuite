@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import { getWorkspaceUser, wsKey } from "@/lib/workspace/scope";
 import { deleteWorkspaceBlob, getWorkspaceBlob, moveWorkspaceBlob, putWorkspaceBlob } from "@/lib/workspace/localStore";
 
@@ -556,39 +556,34 @@ export async function getSignedUrl(file: DriveFile, ttl: number = 300): Promise<
 }
 
 export async function createShare(fileId: string, access: "view" | "edit" = "view"): Promise<string | null> {
-  const token = Math.random().toString(36).substring(2) + Math.random().toString(36).substring(2);
-  const owner_id = await getUserId();
-  const newShare: DriveShare = {
-    id: `share-${Date.now()}`,
-    file_id: fileId,
-    token,
-    access,
-    expires_at: null,
-    created_by: owner_id,
-    created_at: new Date().toISOString()
-  };
+  if (typeof navigator !== "undefined" && !navigator.onLine) return null;
+  const { data: auth } = await supabase.auth.getUser();
+  const owner_id = auth.user?.id;
+  if (!owner_id) return null;
+
+  const tokenBytes = new Uint8Array(32);
+  crypto.getRandomValues(tokenBytes);
+  const token = Array.from(tokenBytes, (value) => value.toString(16).padStart(2, "0")).join("");
+
+  const { data, error } = await supabase
+    .from("drive_shares" as any)
+    .insert({
+      file_id: fileId,
+      token,
+      access,
+      created_by: owner_id,
+    } as any)
+    .select()
+    .single();
+
+  if (error || !data) {
+    console.warn("[drive] Could not create a cloud share", error);
+    return null;
+  }
 
   const local = getLocal<DriveShare>(STORAGE_KEY_SHARES);
-  local.push(newShare);
+  local.push(data as DriveShare);
   saveLocal(STORAGE_KEY_SHARES, local);
-
-  try {
-    const { data, error } = await supabase
-      .from("drive_shares" as any)
-      .insert({
-        file_id: fileId,
-        token,
-        access,
-        created_by: owner_id
-      } as any)
-      .select()
-      .single();
-
-    if (!error && data) {
-      return `/drive/shared/${token}`;
-    }
-  } catch {}
-
   return `/drive/shared/${token}`;
 }
 
