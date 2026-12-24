@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.docs-intelligence]
 verify_jwt = true
+
+[functions.dipaOpportunitySearch]
+verify_jwt = true
