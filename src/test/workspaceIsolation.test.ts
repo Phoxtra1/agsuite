@@ -38,6 +38,15 @@ function makeQuery(table: string) {
       db[table] = [...(db[table] ?? []), ...list];
       return { select: () => ({ single: async () => ({ data: list[0], error: null }) }) };
     },
+    upsert: (payload: Row | Row[]) => {
+      const list = Array.isArray(payload) ? payload : [payload];
+      for (const item of list) {
+        const index = (db[table] ?? []).findIndex((row) => row.id === item.id);
+        if (index >= 0) db[table][index] = { ...db[table][index], ...item };
+        else db[table] = [...(db[table] ?? []), item];
+      }
+      return Promise.resolve({ data: list, error: null });
+    },
     update: () => ({ eq: async () => ({ data: null, error: null }) }),
     delete: () => ({ eq: async () => ({ data: null, error: null }) }),
     single: async () => {
