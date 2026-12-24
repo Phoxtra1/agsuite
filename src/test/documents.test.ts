@@ -18,6 +18,7 @@ vi.mock("@/integrations/supabase/client", () => {
   const fromMock = vi.fn().mockReturnValue({
     update: updateMock,
     insert: insertMock,
+    upsert: vi.fn().mockResolvedValue({ data: [], error: null }),
   });
   return {
     supabase: {
