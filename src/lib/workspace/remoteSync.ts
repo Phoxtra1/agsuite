@@ -95,11 +95,10 @@ export function isRealUser(userId: unknown): userId is string {
 
 export async function upsertRemote(table: string, id: string, row: Record<string, any>): Promise<boolean> {
   if (!canReachCloud()) return false;
-  const { id: _drop, ...rest } = row;
-  const update = await supabase.from(table as any).update(rest).eq("id", id);
-  if (!update.error && Array.isArray(update.data) && update.data.length > 0) return true;
-  const insert = await supabase.from(table as any).insert({ ...rest, id });
-  if (insert.error) throw new Error(insert.error.message);
+  const { error } = await supabase
+    .from(table as any)
+    .upsert({ ...row, id }, { onConflict: "id" });
+  if (error) throw new Error(error.message);
   return true;
 }
 
