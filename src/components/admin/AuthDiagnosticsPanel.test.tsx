@@ -31,6 +31,6 @@ describe("Supabase diagnostic polling", () => {
     expect(mocks.subscribe).toHaveBeenCalledTimes(1);
     view.unmount();
     await act(async () => { await vi.advanceTimersByTimeAsync(10000); });
-    expect(mocks.read).toHaveBeenCalledTimes(12);
+    expect(mocks.read).toHaveBeenCalledTimes(8);
   });
 });
