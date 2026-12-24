@@ -1,10 +1,10 @@
 /**
  * Remote sync boundary for Workspace tools.
  * Local saves always happen first. The currently configured cloud adapter is
- * self-hosted Appwrite (through the compatibility client); local-only offline
+ * the configured Supabase project; local-only offline
  * sessions never attempt a cloud read, write, or delete.
  */
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import { isWorkspaceOfflineMode } from "@/lib/workspace/localAccess";
 import { readWorkspaceCollection, writeWorkspaceCollection } from "@/lib/workspace/localStore";
 
