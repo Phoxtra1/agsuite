@@ -825,9 +825,18 @@ export function PageCanvas({
             }
 
             if (splitAt !== null && splitNodeType) {
-              const blockStart = editor.view.posAtDOM(block, 0);
-              const blockEnd = blockStart + (editor.state.doc.nodeAt(blockStart)?.nodeSize ?? 0);
-              if (splitAt > blockStart && splitAt < blockEnd - 1) {
+              let blockStart = -1;
+              let blockNodeSize = 0;
+              editor.state.doc.descendants((node, pos) => {
+                if (editor.view.nodeDOM(pos) === block) {
+                  blockStart = pos;
+                  blockNodeSize = node.nodeSize;
+                  return false;
+                }
+                return true;
+              });
+              const blockEnd = blockStart + blockNodeSize;
+              if (blockStart >= 0 && splitAt > blockStart && splitAt < blockEnd - 1) {
                 try {
                   const tr = editor.state.tr.split(splitAt, 1, [
                     { type: splitNodeType, attrs: { pageContinuation: true } },
