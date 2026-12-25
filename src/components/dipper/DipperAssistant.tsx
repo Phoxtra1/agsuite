@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, Send, Mic, MicOff, Volume2, Square, Sparkles, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 type ChatMessage = { role: "user" | "assistant"; content: string; sources?: { title: string; url: string }[] };
 
@@ -21,6 +22,8 @@ function cleanAnswer(value: string): string {
 }
 
 export default function DipperAssistant({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { user } = useAuth();
+  const accountOwnerName = user?.name?.trim() || user?.email?.split("@")[0] || "Account owner";
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -77,11 +80,26 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
       const { data, error } = await supabase.functions.invoke("dipper-chat", {
         body: { messages: next.slice(-12).map(({ role, content }) => ({ role, content })) },
       });
-      if (error) throw error;
+      if (error) {
+        console.error("[Dipa chat] Request failed:", error);
+        let safeMessage = "Dipa is temporarily unable to reach its AI service. Please try again shortly.";
+        const response = (error as any)?.context;
+        if (response instanceof Response) {
+          try {
+            const payload = await response.clone().json();
+            if (typeof payload?.error === "string" && payload.error.trim()) safeMessage = payload.error;
+          } catch { /* Keep the visitor-facing fallback. */ }
+        }
+        throw new Error(safeMessage);
+      }
       if (!data?.ok || typeof data.reply !== "string") throw new Error(data?.error || "Dipa could not complete that response.");
       setMessages([...next, { role: "assistant", content: cleanAnswer(data.reply), sources: Array.isArray(data.sources) ? data.sources : [] }]);
-    } catch {
-      setMessages([...next, { role: "assistant", content: "I’m sorry, I couldn’t complete that just now. Please try again in a moment." }]);
+    } catch (error) {
+      console.error("[Dipa chat] Response could not be completed:", error);
+      const message = error instanceof Error && error.message
+        ? error.message
+        : "Dipa is temporarily unable to reach its AI service. Please try again shortly.";
+      setMessages([...next, { role: "assistant", content: message }]);
     } finally {
       setBusy(false);
       window.setTimeout(() => inputRef.current?.focus(), 80);
@@ -185,7 +203,7 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
                       <h2 className="text-base font-semibold text-foreground">Dipa</h2>
                       <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Ready</span>
                     </div>
-                    <p className="mt-0.5 text-xs text-muted-foreground">Amineva Global AI companion</p>
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground" title={accountOwnerName}>{accountOwnerName}</p>
                   </div>
                 </div>
                 <button type="button" onClick={onClose} aria-label="Close Dipa" className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"><X className="h-5 w-5" /></button>
