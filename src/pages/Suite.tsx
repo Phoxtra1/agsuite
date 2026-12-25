@@ -47,9 +47,7 @@ export default function Suite() {
     try {
       const targetOrigin = new URL(viewportUrl, window.location.origin).origin;
       const allowedAgbiOrigin = String(import.meta.env.VITE_AGBI_ADMIN_ORIGIN || "").replace(/\/$/, "");
-      const allowedInventraOrigin = String(
-        import.meta.env.VITE_INVENTRA_ADMIN_ORIGIN || "https://stock.amineva.com"
-      ).replace(/\/$/, "");
+      const allowedInventraOrigin = "https://stock.amineva.com";
       const appKey = targetApp.toLowerCase();
 
       if (targetOrigin === allowedAgbiOrigin && allowedAgbiOrigin) return targetOrigin;
