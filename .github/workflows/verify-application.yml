@@ -42,6 +42,8 @@ jobs:
         run: curl -fsSL https://deno.land/install.sh | sh
       - name: Type-check authenticated device ingestion function
         run: ~/.deno/bin/deno check --no-lock supabase/functions/amineva-device-ingest/index.ts
+      - name: Type-check Dipa assistant Edge Function
+        run: ~/.deno/bin/deno check --no-lock supabase/functions/dipa-chat/index.ts
       - name: Build production bundle
         run: npm run build
       - name: Run test suite
