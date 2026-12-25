@@ -12,5 +12,6 @@ verify_jwt = true
 [functions.dipaOpportunitySearch]
 verify_jwt = true
 
-[functions.dipper-chat]
+
+[functions.dipa-chat]
 verify_jwt = false
