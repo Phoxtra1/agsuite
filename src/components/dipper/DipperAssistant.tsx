@@ -10,7 +10,8 @@ function cleanAnswer(value: string): string {
     .replace(/\r\n?/g, "\n")
     .replace(/^\s{0,3}#{1,6}\s*/gm, "")
     .replace(/\*\*(.*?)\*\*/gs, "$1")
-    .replace(/\*(.*?)\*/gs, "$1")\n    .replace(/\*/g, "")
+    .replace(/\*(.*?)\*/gs, "$1")
+    .replace(/\*/g, "")
     .replace(/__(.*?)__/gs, "$1")
     .replace(/_(.*?)_/gs, "$1")
     .replace(/`{1,3}/g, "")
@@ -19,8 +20,7 @@ function cleanAnswer(value: string): string {
     .trim();
 }
 
-export default function DipperAssistant() {
-  const [open, setOpen] = useState(false);
+export default function DipperAssistant({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -128,31 +128,6 @@ export default function DipperAssistant() {
 
   return (
     <>
-      <motion.button
-        type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-label={open ? "Close Dipper assistant" : "Open Dipper assistant"}
-        aria-expanded={open}
-        className="group relative flex min-h-[148px] w-full flex-col overflow-hidden rounded-xl border border-primary/30 bg-card/95 p-3.5 text-left shadow-sm transition hover:-translate-y-1 hover:border-primary/60 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:min-h-[154px] sm:p-4"
-        whileHover={{ y: -3 }}
-        whileTap={{ scale: 0.99 }}
-      >
-        <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-primary/10 blur-2xl transition group-hover:bg-primary/20" />
-        <div className="relative flex w-full items-start justify-between gap-3">
-          <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-primary/20 bg-background p-1.5">
-            <img src="/Dipa-icon.webp" alt="Dipper AI icon" className="h-full w-full object-contain" />
-          </span>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" /> AI assistant
-          </span>
-        </div>
-        <div className="relative mt-3">
-          <h2 className="text-sm font-semibold tracking-tight text-foreground">Ask Dipper</h2>
-          <p className="mt-1 text-xs leading-5 text-muted-foreground">Explore Amineva, discover our solutions, or ask a question about the wider world.</p>
-        </div>
-        <div className="relative mt-auto pt-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-primary/80">Start a conversation</div>
-      </motion.button>
-
       <AnimatePresence>
         {open && (
           <>
@@ -161,7 +136,7 @@ export default function DipperAssistant() {
               aria-label="Close Dipper panel"
               className="fixed inset-0 z-[70] bg-slate-950/25 backdrop-blur-[1px] lg:hidden"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => setOpen(false)}
+              onClick={onClose}
             />
             <motion.aside
               role="dialog"
