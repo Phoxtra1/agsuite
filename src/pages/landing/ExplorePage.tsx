@@ -19,10 +19,10 @@ type Product = {
 
 const products: Product[] = [
   { name: "Amineva Workspace", description: "Productivity tools.", group: "Productivity", icon: Sparkles, status: "live", href: "/workspace" },
-  { name: "Info Solutions", description: "Discover information. Access professional services.", group: "Information", icon: Compass, status: "live", href: "https://info.amineva.com", external: true },
+  { name: "Data Lens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", group: "Cybersecurity", image: "/datalens.png", status: "locked", href: "https://dl.amineva.com", external: true },
   { name: "Career & Education", description: "Explore pathways, learning and opportunity.", group: "People", image: "/adesua.png", status: "locked", href: "/explore/career-education" },
   { name: "AgroClimate", description: "Agriculture and climate intelligence.", group: "Agriculture", image: "/agroclimate.png", status: "locked", href: "https://agro.amineva.com", external: true },
-  { name: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", group: "Cybersecurity", image: "/datalens.png", status: "locked", href: "https://dl.amineva.com", external: true },
+  { name: "Info Solutions", description: "Discover information. Access professional services.", group: "Information", icon: Compass, status: "live", href: "https://info.amineva.com", external: true },
   { name: "Sikasem", description: "Financial operations and management.", group: "Finance", image: "/sikasem.png", status: "locked", href: "https://ops.amineva.com", external: true },
   { name: "Inventra", description: "Inventory and sales management.", group: "Business", image: "/inventra.png", status: "locked", href: "https://stock.amineva.com", external: true },
   { name: "DIPA", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "live" },
