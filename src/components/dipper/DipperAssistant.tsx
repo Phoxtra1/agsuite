@@ -27,6 +27,7 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
+  const [footerBottom, setFooterBottom] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -39,6 +40,21 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
     recognitionRef.current?.stop?.();
     if (typeof window !== "undefined") window.speechSynthesis?.cancel();
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const updateFooterBoundary = () => {
+      const footer = document.querySelector("footer");
+      if (footer) setFooterBottom(window.innerHeight - footer.getBoundingClientRect().top);
+    };
+    updateFooterBoundary();
+    window.addEventListener("resize", updateFooterBoundary);
+    window.addEventListener("scroll", updateFooterBoundary, true);
+    return () => {
+      window.removeEventListener("resize", updateFooterBoundary);
+      window.removeEventListener("scroll", updateFooterBoundary, true);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -143,7 +159,8 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
             <motion.button
               type="button"
               aria-label="Close Dipa panel"
-              className="fixed inset-x-0 top-16 bottom-[7.5rem] z-[70] cursor-default bg-slate-950/15 backdrop-blur-[1px]"
+              className="fixed inset-x-0 top-16 z-[70] cursor-default bg-slate-950/15 backdrop-blur-[1px]"
+              style={{ bottom: `${footerBottom}px` }}
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={onClose}
             />
@@ -155,7 +172,8 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: "100%", opacity: 0 }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed right-0 top-16 bottom-[7.5rem] z-[80] flex w-full max-w-[460px] flex-col overflow-hidden border-l border-y border-border bg-background shadow-2xl"
+              className="fixed right-0 top-16 z-[80] flex w-full max-w-[460px] flex-col overflow-hidden border-l border-t border-border bg-background shadow-2xl"
+              style={{ bottom: `${footerBottom}px` }}
             >
               <header className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
                 <div className="flex min-w-0 items-center gap-3">
