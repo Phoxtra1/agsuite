@@ -788,6 +788,7 @@ export function PageCanvas({
             const page = Math.max(0, Math.floor(top / pageStep));
             const boundary = rootTop + page * pageStep + innerHeight;
             let currentLineTop: number | null = null;
+            let currentLineStart: number | null = null;
             const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
             let textNode = walker.nextNode() as Text | null;
 
@@ -805,16 +806,19 @@ export function PageCanvas({
                     const candidate = editor.view.posAtDOM(textNode, offset);
                     const resolved = editor.state.doc.resolve(candidate);
                     if (resolved.parent.type.name === "paragraph") {
-                      splitAt = candidate;
+                      currentLineStart = candidate;
                       splitNodeType = resolved.parent.type;
                     }
                   } catch {
-                    splitAt = null;
+                    currentLineStart = null;
+                    splitNodeType = null;
                   }
                 }
 
-                if (charRect.bottom > boundary + 1) break;
-                splitAt = null;
+                if (charRect.bottom > boundary + 1) {
+                  splitAt = currentLineStart;
+                  break;
+                }
               }
               if (splitAt !== null) break;
               textNode = walker.nextNode() as Text | null;
