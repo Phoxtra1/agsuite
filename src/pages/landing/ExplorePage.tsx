@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft, ArrowUpRight, Compass, GraduationCap, Search, X, Sparkles, Lock
 } from "lucide-react";
-import DipperAssistant from "@/components/dipper/DipperAssistant";
+import DipperAssistant from "@/components/dipa/DipaAssistant";
 
 type Product = {
   name: string;
@@ -106,7 +106,7 @@ export default function ExplorePage() {
   const { section } = useParams();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
-  const [dipperOpen, setDipperOpen] = useState(false);
+  const [dipaOpen, setDipaOpen] = useState(false);
   const isCareer = section === "career-education";
 
   const visibleProducts = useMemo(() => products.filter((product) => {
@@ -166,7 +166,7 @@ export default function ExplorePage() {
               {visibleProducts.length ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
                   {visibleProducts.map((product, index) => (
-                    <ProductCard key={product.name} product={product} index={index} showDescription={false} showGroup onClick={product.name === "DIPA" ? () => setDipperOpen((value) => !value) : undefined} />
+                    <ProductCard key={product.name} product={product} index={index} showDescription={false} showGroup onClick={product.name === "DIPA" ? () => setDipaOpen((value) => !value) : undefined} />
                   ))}
                 </div>
               ) : (
@@ -179,7 +179,7 @@ export default function ExplorePage() {
             </motion.section>
           )}
         </AnimatePresence>
-        <DipperAssistant open={dipperOpen} onClose={() => setDipperOpen(false)} />
+        <DipperAssistant open={dipaOpen} onClose={() => setDipaOpen(false)} />
       </div>
     </main>
   );
