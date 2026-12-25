@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft, ArrowUpRight, Compass, GraduationCap, Search, X, Sparkles, Lock
 } from "lucide-react";
-import DipperAssistant from "@/components/dipa/DipaAssistant";
+import DipaAssistant from "@/components/dipa/DipaAssistant";
 
 type Product = {
   name: string;
@@ -179,7 +179,7 @@ export default function ExplorePage() {
             </motion.section>
           )}
         </AnimatePresence>
-        <DipperAssistant open={dipaOpen} onClose={() => setDipaOpen(false)} />
+        <DipaAssistant open={dipaOpen} onClose={() => setDipaOpen(false)} />
       </div>
     </main>
   );
