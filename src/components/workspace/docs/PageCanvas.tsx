@@ -747,8 +747,15 @@ export function PageCanvas({
           const page = Math.max(0, Math.floor(top / pageStep));
           const pageBottom = page * pageStep + innerHeight;
 
+          const pageStart = page * pageStep;
+          const startsAtPageTop = Math.abs(top - pageStart) <= 3;
+          const crossesPageBottom = height > 0 && top + height > pageBottom;
+          // A normal block that does not fit in the remaining page space moves
+          // intact to the next sheet. Oversized paragraphs are handled below by
+          // splitting at a real rendered line boundary instead of overflowing.
           const needsPush =
-            forceNextPage || (height > 0 && height <= innerHeight && top + height > pageBottom);
+            forceNextPage ||
+            (crossesPageBottom && !startsAtPageTop && height > 0);
 
           if (needsPush && !isBreak) {
             const push = (page + 1) * pageStep - top;
@@ -763,7 +770,76 @@ export function PageCanvas({
           forceNextPage = isBreak;
         }
 
-        // 3. Report the flowed height so the page count matches reality.
+        // 3. Split an unusually long paragraph at the first line that would
+        // cross the printable page boundary. This keeps every rendered line
+        // inside the sheet and lets the continuation flow onto the next page.
+        if (editor) {
+          const rootTop = pmRoot.getBoundingClientRect().top;
+          let splitAt: number | null = null;
+          let splitNodeType: any = null;
+
+          for (const block of children) {
+            if (block.tagName !== "P") continue;
+            const rect = block.getBoundingClientRect();
+            const top = rect.top - rootTop;
+            const height = rect.height;
+            if (height <= innerHeight + 2) continue;
+
+            const page = Math.max(0, Math.floor(top / pageStep));
+            const boundary = rootTop + page * pageStep + innerHeight;
+            let currentLineTop: number | null = null;
+            const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+            let textNode = walker.nextNode() as Text | null;
+
+            while (textNode && splitAt === null) {
+              for (let offset = 0; offset < textNode.length; offset++) {
+                const range = document.createRange();
+                range.setStart(textNode, offset);
+                range.setEnd(textNode, offset + 1);
+                const charRect = range.getBoundingClientRect();
+                if (!charRect.height) continue;
+
+                if (currentLineTop === null || Math.abs(charRect.top - currentLineTop) > 1) {
+                  currentLineTop = charRect.top;
+                  try {
+                    const candidate = editor.view.posAtDOM(textNode, offset);
+                    const resolved = editor.state.doc.resolve(candidate);
+                    if (resolved.parent.type.name === "paragraph") {
+                      splitAt = candidate;
+                      splitNodeType = resolved.parent.type;
+                    }
+                  } catch {
+                    splitAt = null;
+                  }
+                }
+
+                if (charRect.bottom > boundary + 1) break;
+                splitAt = null;
+              }
+              if (splitAt !== null) break;
+              textNode = walker.nextNode() as Text | null;
+            }
+
+            if (splitAt !== null && splitNodeType) {
+              const blockStart = editor.view.posAtDOM(block, 0);
+              const blockEnd = blockStart + (editor.state.doc.nodeAt(blockStart)?.nodeSize ?? 0);
+              if (splitAt > blockStart && splitAt < blockEnd - 1) {
+                try {
+                  const tr = editor.state.tr.split(splitAt, 1, [
+                    { type: splitNodeType, attrs: { pageContinuation: true } },
+                  ]);
+                  editor.view.dispatch(tr);
+                  return;
+                } catch {
+                  // If the current selection/schema cannot be split safely,
+                  // leave the document untouched rather than risk data loss.
+                }
+              }
+            }
+          }
+        }
+
+        // 4. Report the flowed height so the page count matches reality.
         const last = children[children.length - 1];
         if (last) {
           const rootTop = pmRoot.getBoundingClientRect().top;
@@ -846,6 +922,9 @@ export function PageCanvas({
       }
       .doc-canvas figure { margin: 8px 0; }
       .doc-canvas .ProseMirror { outline: none; min-height: 100%; }
+      .doc-canvas .ProseMirror p[data-page-continuation="true"] {
+        margin-top: 0 !important;
+      }
       /* Prevent block content from straddling the page border — jump to next */
       .doc-canvas .ProseMirror > * {
         break-inside: avoid-page;
