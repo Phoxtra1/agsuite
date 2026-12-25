@@ -24,7 +24,7 @@ const products: Product[] = [
   { name: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", group: "Cybersecurity", image: "/datalens.png", status: "locked", href: "https://dl.amineva.com", external: true },
   { name: "Sikasem", description: "Financial operations and management.", group: "Finance", image: "/sikasem.png", status: "locked", href: "https://ops.amineva.com", external: true },
   { name: "Inventra", description: "Inventory and sales management.", group: "Business", image: "/inventra.png", status: "locked", href: "https://stock.amineva.com", external: true },
-  { name: "Dipa", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "locked", href: "https://ode.amineva.com", external: true },
+  { name: "Dipa", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "locked", href: "https://ode.amineva.com", external: true },\n  { name: "Dipper", description: "Ask about Amineva Global or explore any topic with our AI assistant.", group: "Intelligence", image: "/Dipa-icon.webp", status: "live" },
 ];
 
 const careerOptions: Product[] = [
@@ -161,7 +161,7 @@ export default function ExplorePage() {
               {visibleProducts.length ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
                   {visibleProducts.map((product, index) => (
-                    <ProductCard key={product.name} product={product} index={index} showDescription={false} showGroup />
+                    {product.name === "Dipper" ? <DipperAssistant key={product.name} /> : <ProductCard key={product.name} product={product} index={index} showDescription={false} showGroup />}
                   ))}
                 </div>
               ) : (
