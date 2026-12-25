@@ -148,41 +148,51 @@ function HashNormalizer() {
   return null;
 }
 
+function isNetworkLoadingFailure(error: Error): boolean {
+  const message = (error?.message || String(error)).toLowerCase();
+  return (
+    (typeof navigator !== "undefined" && !navigator.onLine) ||
+    /failed to fetch|networkerror|network error|network request failed|load failed|fetch failed|internet disconnected|err_internet_disconnected|err_network_changed|chunkloaderror|failed to load dynamically imported module|failed to fetch dynamically imported module|loading chunk .* failed|importing a module script failed/.test(message)
+  );
+}
+
 class RouteErrorBoundary extends React.Component<
   { children: React.ReactNode },
-  { hasError: boolean; errorMessage: string; componentStack: string }
+  { hasError: boolean; networkFailure: boolean }
 > {
-  state = { hasError: false, errorMessage: "", componentStack: "" };
+  state = { hasError: false, networkFailure: false };
 
   static getDerivedStateFromError(error: Error) {
     return {
       hasError: true,
-      errorMessage: error?.message || String(error),
+      networkFailure: isNetworkLoadingFailure(error),
     };
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    // Keep diagnostic details in developer logs, never expose them to visitors.
     console.error("[Amineva route error]", error, info.componentStack);
-    this.setState({ errorMessage: error?.message || String(error), componentStack: info.componentStack || "" });
   }
 
   render() {
     if (this.state.hasError) {
       return (
         <main className="flex min-h-[60vh] items-center justify-center bg-background px-5 py-12 text-foreground">
-          <section className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
-            <h1 className="text-xl font-semibold">This page could not be loaded</h1>
+          <section className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-center shadow-sm">
+            <h1 className="text-xl font-semibold">
+              {this.state.networkFailure ? "Connection problem" : "This page could not be loaded"}
+            </h1>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              The application caught an error while rendering this route. The technical detail below identifies the failing module so it can be corrected.
+              {this.state.networkFailure
+                ? "Please check your internet connection, reconnect, and try again."
+                : "Something went wrong while loading this page. Please try again."}
             </p>
-            <pre role="alert" className="mt-4 max-h-36 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-3 text-left text-xs text-foreground">{this.state.errorMessage || "Error detail unavailable"}</pre>
-            {this.state.componentStack && <details className="mt-3 text-left text-xs text-muted-foreground"><summary className="cursor-pointer">Component trace</summary><pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-muted p-3">{this.state.componentStack}</pre></details>}
             <button
               type="button"
               onClick={() => window.location.assign(window.location.pathname + "?sw=off&recovery=" + Date.now())}
               className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground hover:opacity-90"
             >
-              Retry without service worker
+              Try again
             </button>
           </section>
         </main>
