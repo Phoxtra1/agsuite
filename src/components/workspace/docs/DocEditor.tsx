@@ -1,5 +1,6 @@
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import Paragraph from "@tiptap/extension-paragraph";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
@@ -61,7 +62,20 @@ export function useDocEditor(opts: {
 }) {
   return useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({ paragraph: false }),
+      Paragraph.extend({
+        addAttributes() {
+          return {
+            ...this.parent?.(),
+            pageContinuation: {
+              default: false,
+              parseHTML: (element) => element.getAttribute("data-page-continuation") === "true",
+              renderHTML: (attributes) =>
+                attributes.pageContinuation ? { "data-page-continuation": "true" } : {},
+            },
+          };
+        },
+      }),
       Underline,
       Link.configure({ openOnClick: false, autolink: true, HTMLAttributes: { class: "doc-link" } }),
       CustomImage.configure({ inline: true, HTMLAttributes: { class: "doc-img" } }),
