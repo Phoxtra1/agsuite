@@ -10,12 +10,37 @@ const respond = (body: unknown, status = 200) =>
     headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 
-function getGeminiKey(): string {
-  for (const name of ["GEMINI_API_KEY", "GOOGLE_GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"]) {
+function getGeminiKey(): { key: string; source: string } | null {
+  const preferredNames = [
+    "GEMINI_API_KEY",
+    "GOOGLE_GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "GOOGLE_GENAI_API_KEY",
+    "GEMINI_KEY",
+    "GOOGLE_AI_API_KEY",
+    "GOOGLE_AI_STUDIO_API_KEY",
+    "GOOGLE_GENAI_KEY",
+  ];
+
+  for (const name of preferredNames) {
     const value = Deno.env.get(name)?.trim();
-    if (value) return value;
+    if (value) return { key: value, source: name };
   }
-  return "";
+
+  // Accommodate existing secrets saved under a different Google/Gemini API-key name.
+  // Only the variable name is recorded; secret values are never logged or returned.
+  const envNames = Object.keys(Deno.env.toObject());
+  const candidates = envNames
+    .filter((name) => /(?:GEMINI|GOOGLE)/i.test(name) && /(?:API|GENAI|AI_STUDIO)/i.test(name) && /(?:KEY|TOKEN)/i.test(name))
+    .sort();
+
+  for (const name of candidates) {
+    const value = Deno.env.get(name)?.trim();
+    if (value) return { key: value, source: name };
+  }
+
+  console.error("[dipa-chat] No Gemini key found. Matching environment variable names:", candidates);
+  return null;
 }
 
 function isHttpUrl(value: unknown): value is string {
@@ -106,8 +131,10 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return respond({ error: "Enter a question to continue." }, 400);
   }
 
-  const apiKey = getGeminiKey();
-  if (!apiKey) return respond({ error: "Dipa is temporarily unavailable. Please try again later." }, 503);
+  const configuredKey = getGeminiKey();
+  if (!configuredKey) return respond({ error: "Dipa is temporarily unavailable. Please try again later." }, 503);
+  const apiKey = configuredKey.key;
+  console.info("[dipa-chat] Gemini key resolved from environment variable:", configuredKey.source);
 
   try {
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
