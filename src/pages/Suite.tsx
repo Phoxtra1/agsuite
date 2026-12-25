@@ -41,6 +41,38 @@ export default function Suite() {
   const [generatingToken, setGeneratingToken] = useState(false);
   const [gateError, setGateError] = useState<string | null>(null);
 
+  const getAllowedViewportOrigin = () => {
+    if (!viewportUrl || !targetApp) return null;
+
+    try {
+      const targetOrigin = new URL(viewportUrl, window.location.origin).origin;
+      const allowedAgbiOrigin = String(import.meta.env.VITE_AGBI_ADMIN_ORIGIN || "").replace(/\/$/, "");
+      const allowedInventraOrigin = String(
+        import.meta.env.VITE_INVENTRA_ADMIN_ORIGIN || "https://stock.amineva.com"
+      ).replace(/\/$/, "");
+      const appKey = targetApp.toLowerCase();
+
+      if (targetOrigin === allowedAgbiOrigin && allowedAgbiOrigin) return targetOrigin;
+      if (["agstock", "inventra"].includes(appKey) && targetOrigin === allowedInventraOrigin) {
+        return targetOrigin;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  const sendSuiteSessionToViewport = () => {
+    const token = getSealSession()?.token;
+    const frame = iframeRef.current;
+    const targetOrigin = getAllowedViewportOrigin();
+
+    if (!token || !frame?.contentWindow || !targetOrigin) return false;
+
+    frame.contentWindow.postMessage({ type: "AMINEVA_SUITE_SESSION", token }, targetOrigin);
+    return true;
+  };
+
   useEffect(() => {
     if (!viewportUrl || !targetApp) {
       setSecuredUrl(null);
@@ -51,6 +83,24 @@ export default function Suite() {
     setSecuredUrl(viewportUrl);
     setGeneratingToken(false);
     setGateError(null);
+  }, [viewportUrl, targetApp]);
+
+  // Secure Enclave handshake: embedded applications request the already
+  // authenticated SEAL session after their own message listener is ready.
+  useEffect(() => {
+    if (!viewportUrl || !targetApp) return;
+
+    const receiveReadySignal = (event: MessageEvent) => {
+      const targetOrigin = getAllowedViewportOrigin();
+      if (!targetOrigin) return;
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      if (event.origin !== targetOrigin) return;
+      if (event.data?.type !== "AMINEVA_SUITE_READY") return;
+      sendSuiteSessionToViewport();
+    };
+
+    window.addEventListener("message", receiveReadySignal);
+    return () => window.removeEventListener("message", receiveReadySignal);
   }, [viewportUrl, targetApp]);
 
   const handleTabChange = (tab: TabView) => {
@@ -127,19 +177,11 @@ export default function Suite() {
               ref={iframeRef}
               src={securedUrl}
               onLoad={() => {
-                const token = getSealSession()?.token;
-                if (!token || !iframeRef.current?.contentWindow) return;
-                try {
-                  const targetOrigin = new URL(viewportUrl, window.location.origin).origin;
-                  const allowedAgbiOrigin = String(import.meta.env.VITE_AGBI_ADMIN_ORIGIN || "").replace(/\/$/, "");
-                  if (!allowedAgbiOrigin || targetOrigin !== allowedAgbiOrigin) {
-                    setGateError("This application origin is not configured for Amineva Suite sign-on.");
-                    return;
-                  }
-                  iframeRef.current.contentWindow.postMessage({ type: "AMINEVA_SUITE_SESSION", token }, targetOrigin);
-                } catch {
-                  setGateError("The application address could not be validated for Suite sign-on.");
+                if (!getAllowedViewportOrigin()) {
+                  setGateError("This application origin is not configured for Amineva Suite sign-on.");
+                  return;
                 }
+                sendSuiteSessionToViewport();
               }}
               title={viewportName}
               className="w-full h-full border-none bg-slate-900"
