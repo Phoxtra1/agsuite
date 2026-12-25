@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, Send, Mic, MicOff, Volume2, VolumeX, Square, Sparkles, ExternalLink } from "lucide-react";
+import { X, Send, Mic, MicOff, Volume2, Square, Sparkles, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type ChatMessage = { role: "user" | "assistant"; content: string; sources?: { title: string; url: string }[] };
@@ -10,7 +10,7 @@ function cleanAnswer(value: string): string {
     .replace(/\r\n?/g, "\n")
     .replace(/^\s{0,3}#{1,6}\s*/gm, "")
     .replace(/\*\*(.*?)\*\*/gs, "$1")
-    .replace(/\*(.*?)\*/gs, "$1")
+    .replace(/\*(.*?)\*/gs, "$1")\n    .replace(/\*/g, "")
     .replace(/__(.*?)__/gs, "$1")
     .replace(/_(.*?)_/gs, "$1")
     .replace(/`{1,3}/g, "")
