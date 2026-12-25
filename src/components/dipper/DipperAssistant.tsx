@@ -40,6 +40,15 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
     if (typeof window !== "undefined") window.speechSynthesis?.cancel();
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   const sendMessage = async (value?: string) => {
     const question = (value ?? input).trim();
     if (!question || busy) return;
@@ -53,7 +62,7 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
         body: { messages: next.slice(-12).map(({ role, content }) => ({ role, content })) },
       });
       if (error) throw error;
-      if (!data?.ok || typeof data.reply !== "string") throw new Error(data?.error || "Dipper could not complete that response.");
+      if (!data?.ok || typeof data.reply !== "string") throw new Error(data?.error || "Dipa could not complete that response.");
       setMessages([...next, { role: "assistant", content: cleanAnswer(data.reply), sources: Array.isArray(data.sources) ? data.sources : [] }]);
     } catch {
       setMessages([...next, { role: "assistant", content: "I’m sorry, I couldn’t complete that just now. Please try again in a moment." }]);
@@ -133,35 +142,35 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
           <>
             <motion.button
               type="button"
-              aria-label="Close Dipper panel"
-              className="fixed inset-0 z-[70] bg-slate-950/25 backdrop-blur-[1px] lg:hidden"
+              aria-label="Close Dipa panel"
+              className="fixed inset-x-0 top-16 bottom-[7.5rem] z-[70] cursor-default bg-slate-950/15 backdrop-blur-[1px]"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={onClose}
             />
             <motion.aside
               role="dialog"
               aria-modal="true"
-              aria-label="Dipper AI assistant"
+              aria-label="Dipa AI assistant"
               initial={{ x: "100%", opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: "100%", opacity: 0 }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed inset-y-0 right-0 z-[80] flex w-full max-w-[460px] flex-col border-l border-border bg-background shadow-2xl"
+              className="fixed right-0 top-16 bottom-[7.5rem] z-[80] flex w-full max-w-[460px] flex-col overflow-hidden border-l border-y border-border bg-background shadow-2xl"
             >
               <header className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/20 bg-card p-1.5">
-                    <img src="/Dipa-icon.webp" alt="Dipper" className="h-full w-full object-contain" />
+                    <img src="/Dipa-icon.webp" alt="Dipa" className="h-full w-full object-contain" />
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-base font-semibold text-foreground">Dipper</h2>
+                      <h2 className="text-base font-semibold text-foreground">Dipa</h2>
                       <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Ready</span>
                     </div>
                     <p className="mt-0.5 text-xs text-muted-foreground">Amineva Global AI companion</p>
                   </div>
                 </div>
-                <button type="button" onClick={() => setOpen(false)} aria-label="Close Dipper" className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"><X className="h-5 w-5" /></button>
+                <button type="button" onClick={onClose} aria-label="Close Dipa" className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"><X className="h-5 w-5" /></button>
               </header>
 
               <div ref={listRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-5">
@@ -171,7 +180,7 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
                       <img src="/Dipa-icon.webp" alt="" className="h-full w-full object-contain" />
                     </div>
                     <div className="text-center">
-                      <h3 className="text-xl font-semibold tracking-tight text-foreground">Hello, I’m Dipper.</h3>
+                      <h3 className="text-xl font-semibold tracking-tight text-foreground">Hello, I’m Dipa.</h3>
                       <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">Ask me about Amineva Global, our products and initiatives, or explore a question beyond our ecosystem.</p>
                     </div>
                     <div className="mt-7 space-y-2">
@@ -192,7 +201,7 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
                 {messages.map((message, index) => (
                   <div key={index} className={message.role === "user" ? "flex justify-end" : "flex justify-start"}>
                     <div className={message.role === "user" ? "max-w-[88%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm leading-6 text-primary-foreground" : "max-w-[96%] min-w-0 text-sm leading-7 text-foreground"}>
-                      {message.role === "assistant" && <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><img src="/Dipa-icon.webp" alt="" className="h-4 w-4 object-contain" /> Dipper</div>}
+                      {message.role === "assistant" && <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><img src="/Dipa-icon.webp" alt="" className="h-4 w-4 object-contain" /> Dipa</div>}
                       <p className="whitespace-pre-wrap break-words">{message.content}</p>
                       {message.role === "assistant" && (
                         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -213,7 +222,7 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
                 {busy && (
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <img src="/Dipa-icon.webp" alt="" className="h-5 w-5 animate-pulse object-contain" />
-                    Dipper is preparing a response…
+                    Dipa is preparing a response…
                   </div>
                 )}
               </div>
@@ -227,8 +236,8 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
                     onChange={(event) => setInput(event.target.value)}
                     onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }}
                     rows={1}
-                    placeholder="Ask Dipper anything…"
-                    aria-label="Message Dipper"
+                    placeholder="Ask Dipa anything…"
+                    aria-label="Message Dipa"
                     className="max-h-32 min-h-[42px] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground"
                   />
                   <button type="button" onClick={toggleListening} aria-label={listening ? "Stop voice recording" : "Record a voice question"} className={`mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${listening ? "bg-red-500 text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
@@ -238,7 +247,7 @@ export default function DipperAssistant({ open, onClose }: { open: boolean; onCl
                     <Send className="h-4 w-4" />
                   </button>
                 </div>
-                <p className="mt-2 text-center text-[10px] leading-4 text-muted-foreground">Dipper can make mistakes. Verify important information before acting.</p>
+                <p className="mt-2 text-center text-[10px] leading-4 text-muted-foreground">Dipa can make mistakes. Verify important information before acting.</p>
               </div>
             </motion.aside>
           </>
