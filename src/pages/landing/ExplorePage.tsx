@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft, ArrowUpRight, Compass, GraduationCap, Search, X, Sparkles, Lock
 } from "lucide-react";
+import DipperAssistant from "@/components/dipper/DipperAssistant";
 
 type Product = {
   name: string;
@@ -24,8 +25,7 @@ const products: Product[] = [
   { name: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", group: "Cybersecurity", image: "/datalens.png", status: "locked", href: "https://dl.amineva.com", external: true },
   { name: "Sikasem", description: "Financial operations and management.", group: "Finance", image: "/sikasem.png", status: "locked", href: "https://ops.amineva.com", external: true },
   { name: "Inventra", description: "Inventory and sales management.", group: "Business", image: "/inventra.png", status: "locked", href: "https://stock.amineva.com", external: true },
-  { name: "Dipa", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "locked", href: "https://ode.amineva.com", external: true },
-  { name: "Dipper", description: "Ask about Amineva Global or explore any topic with our AI assistant.", group: "Intelligence", image: "/Dipa-icon.webp", status: "live" },
+  { name: "DIPA", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "live" },
 ];
 
 const careerOptions: Product[] = [
@@ -35,7 +35,7 @@ const careerOptions: Product[] = [
 
 const filters = ["All", "Business", "People", "Intelligence", "Agriculture", "Finance", "Information", "Cloud & IT Infrastructure Management", "Cybersecurity", "Productivity"];
 
-function ProductCard({ product, index, showDescription = true, showGroup = false }: { product: Product; index: number; showDescription?: boolean; showGroup?: boolean }) {
+function ProductCard({ product, index, showDescription = true, showGroup = false, onClick }: { product: Product; index: number; showDescription?: boolean; showGroup?: boolean; onClick?: () => void }) {
   const Icon = product.icon;
   const content = (
     <motion.article
@@ -82,6 +82,9 @@ function ProductCard({ product, index, showDescription = true, showGroup = false
     </motion.article>
   );
 
+  if (onClick) {
+    return <button type="button" onClick={onClick} className="block w-full text-left" aria-label={`Open ${product.name} assistant`}>{content}</button>;
+  }
   if (product.status === "locked" || product.status === "coming-soon" || !product.href) {
     return <div aria-label={`${product.name} solution`}>{content}</div>;
   }
@@ -103,6 +106,7 @@ export default function ExplorePage() {
   const { section } = useParams();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
+  const [dipperOpen, setDipperOpen] = useState(false);
   const isCareer = section === "career-education";
 
   const visibleProducts = useMemo(() => products.filter((product) => {
@@ -162,7 +166,7 @@ export default function ExplorePage() {
               {visibleProducts.length ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
                   {visibleProducts.map((product, index) => (
-                    {product.name === "Dipper" ? <DipperAssistant key={product.name} /> : <ProductCard key={product.name} product={product} index={index} showDescription={false} showGroup />}
+                    <ProductCard key={product.name} product={product} index={index} showDescription={false} showGroup onClick={product.name === "DIPA" ? () => setDipperOpen((value) => !value) : undefined} />
                   ))}
                 </div>
               ) : (
@@ -175,6 +179,7 @@ export default function ExplorePage() {
             </motion.section>
           )}
         </AnimatePresence>
+        <DipperAssistant open={dipperOpen} onClose={() => setDipperOpen(false)} />
       </div>
     </main>
   );
