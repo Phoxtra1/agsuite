@@ -98,13 +98,6 @@ export async function verifySealCode(code: string): Promise<SealResult> {
     };
   }
 
-  if (!/^[a-z0-9]+$/i.test(normalizedCode)) {
-    return {
-      success: false,
-      error: "Enter an alphanumeric System Manager Code.",
-    };
-  }
-
   const data = await callSeal({ action: "login", code: normalizedCode });
   if (data.error || !data.token) {
     return {
