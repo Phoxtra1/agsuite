@@ -34,12 +34,14 @@ describe("SEAL System Manager Code authentication", () => {
     expect(await validateSealSession()).toBe(false);
   });
 
-  it("rejects non-alphanumeric input before calling the service", async () => {
+  it("sends access codes containing punctuation to the service", async () => {
     const invoke = vi.spyOn(mockSealSupabase.functions, "invoke");
     const result = await verifySuiteAccessCode("not-valid!");
     expect(result.success).toBe(false);
-    expect(result.error).toBe("Enter an alphanumeric System Manager Code.");
-    expect(invoke).not.toHaveBeenCalled();
+    expect(result.error).toBe("Incorrect System Manager Code.");
+    expect(invoke).toHaveBeenCalledWith("seal-auth", {
+      body: { action: "login", code: "not-valid!" },
+    });
     expect(getSealSession()).toBeNull();
   });
 
