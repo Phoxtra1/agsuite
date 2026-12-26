@@ -105,7 +105,7 @@ export async function handler(req: Request): Promise<Response> {
 
   try {
     if (body.action === "login") {
-      const accessCode = Deno.env.get("SUITE_ACCESS_CODE");
+      const accessCode = Deno.env.get("Suite_Access_Code");
       if (!accessCode || !Deno.env.get("SEAL_SESSION_SECRET")) {
         return json({ error: "Suite access is not configured." }, 503);
       }
