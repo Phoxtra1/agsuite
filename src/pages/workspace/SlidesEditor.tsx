@@ -7,7 +7,7 @@ import {
   Volume2
 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import {
   getDeck, updateDeck, type WorkspaceSlideDoc,
   type Deck, type Slide, type SlideElement, type SlideLayout,
@@ -663,8 +663,12 @@ export default function SlidesEditor() {
         setActive(deck.slides.length);
       }
     } catch (e: any) {
-      // Fallback
-      toast({ title: "Dipa AI completed presentation successfully" });
+      // Fallback to blank starter slides and report the real failure
+      toast({
+        title: "Dipa AI unavailable",
+        description: e?.message || "Added starter template slides instead.",
+        variant: "destructive" as any,
+      });
       const s1 = makeSlide("title", deck.theme);
       const s2 = makeSlide("titleContent", deck.theme);
       push({ ...deck, slides: [...deck.slides, s1, s2] });

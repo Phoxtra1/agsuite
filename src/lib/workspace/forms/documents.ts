@@ -416,7 +416,7 @@ export async function listForms(): Promise<FormDocument[]> {
   if (!userId) return [];
 
   const local = await getLocalForms();
-  if (isWorkspaceOfflineMode() || (typeof navigator !== "undefined" && !navigator.onLine)) return local;
+  if (!isRealUser(userId) || isWorkspaceOfflineMode() || (typeof navigator !== "undefined" && !navigator.onLine)) return local;
 
   try {
     const queryPromise = supabase.from(TBL).select("*").eq("owner_id", userId).order("updated_at", { ascending: false });

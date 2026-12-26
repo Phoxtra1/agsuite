@@ -61,7 +61,7 @@ export async function listDocuments(): Promise<WorkspaceDocument[]> {
   if (!userId) return [];
 
   const local = await getLocalDocs();
-  if (isWorkspaceOfflineMode() || (typeof navigator !== "undefined" && !navigator.onLine)) return local;
+  if (!isRealUser(userId) || isWorkspaceOfflineMode() || (typeof navigator !== "undefined" && !navigator.onLine)) return local;
   try {
     const queryPromise = supabase
       .from("workspace_documents" as any)

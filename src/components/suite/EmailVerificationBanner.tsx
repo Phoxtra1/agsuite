@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAppSession } from "@/components/auth/AppAuthGate";
 import { Button } from "@/components/ui/button";
@@ -14,38 +14,24 @@ export function EmailVerificationBanner() {
   const [resending, setResending] = useState(false);
 
   useEffect(() => {
-    if (!user || !access?.appId) return;
+    if (!user) return;
+    let active = true;
 
-    // Initial fetch
-    supabase
-      .from("profiles")
-      .select("email_verified")
-      .eq("user_id", user.id)
-      .eq("app_id", access.appId)
-      .maybeSingle()
-      .then(({ data }) => setVerified(data?.email_verified ?? false));
+    supabase.auth.getUser().then(({ data, error }) => {
+      if (!active || error || !data.user) return;
+      setVerified(Boolean(data.user.email_confirmed_at));
+    });
 
-    // Realtime subscription — auto-hide when verified
-    const channel = supabase
-      .channel("profile-verify")
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "profiles",
-          filter: `user_id=eq.${user.id}`,
-        },
-        (payload) => {
-          if (payload.new?.app_id === access.appId && payload.new?.email_verified) setVerified(true);
-        }
-      )
-      .subscribe();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active || !session?.user) return;
+      setVerified(Boolean(session.user.email_confirmed_at));
+    });
 
     return () => {
-      supabase.removeChannel(channel);
+      active = false;
+      subscription.unsubscribe();
     };
-  }, [user, access?.appId]);
+  }, [user]);
 
   if (!user || verified === null || verified || dismissed) return null;
 

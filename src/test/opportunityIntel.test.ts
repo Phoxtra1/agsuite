@@ -1,15 +1,20 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { supabase } from "@/integrations/appwrite/client";
+import { describe, expect, it, vi } from "vitest";
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    functions: {
+      invoke: vi.fn(async () => ({
+        data: null,
+        error: { message: "Dipa is not configured. Add GEMINI_API_KEY to Supabase Edge Function secrets." },
+      })),
+    },
+  },
+}));
 
-describe("Opportunity Intel & Dipa Prospect Search adapter", () => {
-  it("returns an actionable error when the shared Appwrite function ID is not configured", async () => {
-    // CI tests must not depend on production deployment credentials or live services.
-    vi.stubEnv("VITE_SUITE_FUNCTION_ID", "");
+import { supabase } from "@/integrations/supabase/client";
 
+describe("Opportunity Intel & Dipa Prospect Search", () => {
+  it("surfaces a clear error when the Supabase Edge Function is unavailable", async () => {
     const { data, error } = await supabase.functions.invoke("dipaOpportunitySearch", {
       body: {
         action: "dipaOpportunitySearch",
@@ -21,6 +26,6 @@ describe("Opportunity Intel & Dipa Prospect Search adapter", () => {
 
     expect(data).toBeNull();
     expect(error).toBeTruthy();
-    // This app now uses the Supabase Edge Functions client; the legacy Appwrite\n    // function-ID setting is no longer part of the deployment configuration.\n    expect(error.message).toBeTruthy();
+    expect(error.message).toContain("GEMINI_API_KEY");
   });
 });

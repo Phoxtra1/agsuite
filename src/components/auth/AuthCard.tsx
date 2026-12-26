@@ -4,7 +4,7 @@ import { ProductData } from "@/types/product";
 import { useAuth } from "@/contexts/AuthContext";
 import { loadAppAccess } from "@/lib/auth/appAccess";
 import { formatAuthError } from "@/lib/auth";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import { Mail } from "lucide-react";
 
 interface AuthCardProps {
@@ -104,24 +104,45 @@ export default function AuthCard({
   }
 
   return (
-    <div className="p-8 border rounded-xl">
-      <h2 className="text-xl font-semibold mb-4">
+    <div className="p-8 border rounded-xl space-y-4">
+      <h2 className="text-xl font-semibold">
         {isRegister ? "Create account" : "Sign in"}
       </h2>
 
-      {errMsg && <div className="text-red-500 mb-2">{errMsg}</div>}
+      {errMsg && <div className="text-red-500 text-sm">{errMsg}</div>}
 
-      <input value={email} onChange={(e) => setEmail(e.target.value)} />
-      <input value={password} onChange={(e) => setPassword(e.target.value)} />
+      <input
+        type="email"
+        autoComplete="email"
+        placeholder="Email address"
+        aria-label="Email address"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+      />
+      <input
+        type="password"
+        autoComplete={isRegister ? "new-password" : "current-password"}
+        placeholder="Password"
+        aria-label="Password"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+      />
 
       {isRegister && (
         <input
+          type="password"
+          autoComplete="new-password"
+          placeholder="Confirm password"
+          aria-label="Confirm password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
+          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         />
       )}
 
-      <button disabled={!canSubmit} onClick={submit}>
+      <button disabled={!canSubmit} onClick={submit} className="w-full rounded-md bg-accent text-accent-foreground py-2 text-sm font-medium disabled:opacity-50">
         {isLoading ? "Please wait…" : isRegister ? "Register" : "Sign in"}
       </button>
     </div>

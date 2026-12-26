@@ -62,14 +62,35 @@ Deno.test("correct access code issues a session accepted by server validation", 
 
 Deno.test("incorrect and malformed codes are rejected without a session", async () => {
   await withTestSecrets(async () => {
-    const incorrect = await request({ action: "login", code: "DefinitelyWrong123" });
+    const incorrect = await request({ action: "login", code: "DefinitelyWrong123!" });
     assertEquals(incorrect.status, 401);
     assertEquals((await incorrect.json()).token, undefined);
 
-    const malformed = await request({ action: "login", code: "not-alphanumeric!" });
+    const malformed = await request({ action: "login", code: "" });
     assertEquals(malformed.status, 400);
     assertEquals((await malformed.json()).token, undefined);
   });
+});
+
+Deno.test("supports punctuation and Suite_Access_Code secret name", async () => {
+  const originalMixed = Deno.env.get("Suite_Access_Code");
+  const originalUpper = Deno.env.get("SUITE_ACCESS_CODE");
+  const originalSecret = Deno.env.get("SEAL_SESSION_SECRET");
+  Deno.env.delete("SUITE_ACCESS_CODE");
+  Deno.env.set("Suite_Access_Code", "Suite-Code!2026#");
+  Deno.env.set("SEAL_SESSION_SECRET", TEST_SESSION_SECRET);
+  try {
+    const response = await request({ action: "login", code: "Suite-Code!2026#" });
+    assertEquals(response.status, 200);
+    assertEquals(typeof (await response.json()).token, "string");
+  } finally {
+    if (originalMixed === undefined) Deno.env.delete("Suite_Access_Code");
+    else Deno.env.set("Suite_Access_Code", originalMixed);
+    if (originalUpper === undefined) Deno.env.delete("SUITE_ACCESS_CODE");
+    else Deno.env.set("SUITE_ACCESS_CODE", originalUpper);
+    if (originalSecret === undefined) Deno.env.delete("SEAL_SESSION_SECRET");
+    else Deno.env.set("SEAL_SESSION_SECRET", originalSecret);
+  }
 });
 
 Deno.test("administrative writes reject an invalid session", async () => {

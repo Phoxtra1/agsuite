@@ -23,7 +23,7 @@ import {
   ShieldCheck,
   TrendingUp
 } from "lucide-react";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
 interface CrmViewProps {
@@ -153,7 +153,15 @@ export default function CrmView({
       });
 
       if (error) {
-        throw new Error(error.message || "Failed to execute Dipa search.");
+        let message = error.message || "Failed to execute Dipa search.";
+        const ctx = (error as any)?.context;
+        if (ctx && typeof ctx.json === "function") {
+          try {
+            const payload = await ctx.clone().json();
+            if (payload?.error) message = String(payload.error);
+          } catch { /* Keep default message */ }
+        }
+        throw new Error(message);
       }
 
       if (data && data.prospects) {

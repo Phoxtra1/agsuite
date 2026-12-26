@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { isWorkspaceOfflineMode } from "@/lib/workspace/localAccess";
 

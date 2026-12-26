@@ -24,10 +24,18 @@ function database() {
 }
 
 async function hmac(data: string) {
-  const secret = Deno.env.get("SEAL_SESSION_SECRET");
+  const secret = Deno.env.get("SEAL_SESSION_SECRET")?.trim();
   if (!secret) throw new Error("SEAL_SESSION_SECRET is not configured");
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return hex(await crypto.subtle.sign("HMAC", key, enc.encode(data)));
+}
+
+function getAccessCodeSecret(): { value: string; source: string } | null {
+  for (const name of ["Suite_Access_Code", "SUITE_ACCESS_CODE", "SEAL_ACCESS_CODE"]) {
+    const value = Deno.env.get(name)?.trim();
+    if (value) return { value, source: name };
+  }
+  return null;
 }
 
 function safeEqual(a: string, b: string) {
@@ -105,11 +113,16 @@ export async function handler(req: Request): Promise<Response> {
 
   try {
     if (body.action === "login") {
-      const accessCode = Deno.env.get("Suite_Access_Code");
-      if (!accessCode || !Deno.env.get("SEAL_SESSION_SECRET")) {
-        return json({ error: "Suite access is not configured." }, 503);
+      const accessCode = getAccessCodeSecret();
+      const sessionSecret = Deno.env.get("SEAL_SESSION_SECRET")?.trim();
+      const missing: string[] = [];
+      if (!accessCode) missing.push("Suite_Access_Code (or SUITE_ACCESS_CODE)");
+      if (!sessionSecret) missing.push("SEAL_SESSION_SECRET");
+      if (missing.length > 0) {
+        console.error("[seal-auth] Missing required secrets:", missing.join(", "));
+        return json({ error: `Suite access is not configured. Missing secret(s): ${missing.join(", ")}.` }, 503);
       }
-      if (!safeEqual(body.code, accessCode)) {
+      if (!safeEqual(body.code.trim(), accessCode!.value)) {
         return json({ error: "Incorrect System Manager Code." }, 401);
       }
       return json({ token: await issueToken() });

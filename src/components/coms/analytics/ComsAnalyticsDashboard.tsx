@@ -15,7 +15,7 @@ import {
 import {
   TrendingUp, Mail, Bell, MessageSquare, CheckCircle2, XCircle, Clock,
 } from 'lucide-react';
-import { supabase } from '@/integrations/appwrite/client';
+import { supabase } from '@/integrations/supabase/client';
 
 interface LogRow {
   id: string;

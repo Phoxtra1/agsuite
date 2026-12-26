@@ -20,7 +20,7 @@ import {
 } from "@/lib/auth/rateLimiter";
 
 import { loadAppAccess } from "@/lib/auth/appAccess";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 
 // Social login button component
 const SocialButton = React.forwardRef<
@@ -211,7 +211,7 @@ export function AuthStep({ selectedProductKey, onBack, onAuthSuccess }: AuthStep
 
       const msg = err instanceof Error ? err.message : String(err);
       if (msg.includes("Invalid credentials") || msg.includes("Invalid email or password")) {
-        setError(`Invalid email or password.${attemptsLeft > 1 ? ` ${attemptsLeft - 1} attempts remaining.` : ""}`);
+        setError(`Invalid email or password.${status.attemptsLeft > 0 ? ` ${status.attemptsLeft} attempts remaining.` : ""}`);
       } else if (msg.includes("User not found") || msg.includes("user_not_found")) {
         setError("No account found with this email. Please register first.");
       } else {

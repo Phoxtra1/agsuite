@@ -117,7 +117,7 @@ export async function listSheets(): Promise<WorkspaceSheet[]> {
   if (!userId) return [];
 
   const local = await getLocalSheets();
-  if (isWorkspaceOfflineMode() || (typeof navigator !== "undefined" && !navigator.onLine)) {
+  if (!isRealUser(userId) || isWorkspaceOfflineMode() || (typeof navigator !== "undefined" && !navigator.onLine)) {
     return local;
   }
   try {

@@ -118,7 +118,7 @@ export default function SuiteAccessDialog({
               htmlFor="footer-suite-access-code"
               className="text-sm font-medium text-foreground"
             >
-              System Manager Code (alphanumeric)
+              System Manager Code
             </label>
 
             <div className="relative">

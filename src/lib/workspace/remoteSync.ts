@@ -89,8 +89,10 @@ export function isRemoteId(id: unknown): id is string {
   return typeof id === "string" && /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,35}$/.test(id);
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function isRealUser(userId: unknown): userId is string {
-  return typeof userId === "string" && !!userId && userId !== "local-user" && userId !== "anon";
+  return typeof userId === "string" && UUID_RE.test(userId);
 }
 
 export async function upsertRemote(table: string, id: string, row: Record<string, any>): Promise<boolean> {

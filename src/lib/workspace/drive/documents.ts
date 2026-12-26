@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getWorkspaceUser, wsKey } from "@/lib/workspace/scope";
 import { deleteWorkspaceBlob, getWorkspaceBlob, moveWorkspaceBlob, putWorkspaceBlob } from "@/lib/workspace/localStore";
+import { isRealUser } from "@/lib/workspace/remoteSync";
 
 export type DriveKind = "upload" | "doc" | "sheet" | "slide" | "form";
 
@@ -126,20 +127,25 @@ export async function listActivity(): Promise<DriveActivity[]> {
 
 export async function listFolder(folderId: string | null): Promise<{ folders: DriveFolder[]; files: DriveFile[] }> {
   const uid = await getUserId();
+  if (isRealUser(uid)) {
   try {
     // Attempt Supabase Fetch — always scoped to the signed-in account.
-    const { data: foldersData, error: foldersErr } = await supabase
+    const foldersQuery = supabase
       .from("drive_folders" as any)
       .select("*")
-      .eq("owner_id", uid)
-      .eq("parent_id", folderId);
+      .eq("owner_id", uid);
+    const { data: foldersData, error: foldersErr } = folderId === null
+      ? await foldersQuery.is("parent_id", null)
+      : await foldersQuery.eq("parent_id", folderId);
 
-    const { data: filesData, error: filesErr } = await supabase
+    const filesQuery = supabase
       .from("drive_files" as any)
       .select("*")
       .eq("owner_id", uid)
-      .eq("folder_id", folderId)
       .is("trashed_at", null);
+    const { data: filesData, error: filesErr } = folderId === null
+      ? await filesQuery.is("folder_id", null)
+      : await filesQuery.eq("folder_id", folderId);
 
     if (!foldersErr && !filesErr && foldersData && filesData) {
       const mergeById = <T extends { id: string; updated_at?: string }>(localItems: T[], remoteItems: T[]) => {
@@ -170,6 +176,7 @@ export async function listFolder(folderId: string | null): Promise<{ folders: Dr
     }
   } catch (e) {
     console.warn("[drive] Fallback to local indexing", e);
+  }
   }
 
   // Offline/Local Storage mapping (owner-scoped as well)

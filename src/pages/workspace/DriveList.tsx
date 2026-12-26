@@ -17,7 +17,7 @@ import { saveDriveToDatabase, loadDriveFromDatabase } from "@/lib/workspace/driv
 import { listQueuedDriveUploads, queueDriveUpload, removeQueuedDriveUpload, listQueuedDriveDeletes, queueDriveDelete, removeQueuedDriveDelete } from "@/lib/workspace/drive/offlineFiles";
 import { getWorkspaceBlob, putWorkspaceBlob, deleteWorkspaceBlob } from "@/lib/workspace/localStore";
 import { useWorkspaceSession } from "@/components/workspace/WorkspaceGate";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import { isWorkspaceOfflineMode } from "@/lib/workspace/localAccess";
 import { toast } from "@/hooks/use-toast";
 

@@ -10,15 +10,34 @@ const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 function getGeminiApiKey(): { key: string; variable: string } {
-  for (const variable of ["GEMINI_API_KEY", "GOOGLE_GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"]) {
+  const preferredNames = [
+    "GEMINI_API_KEY",
+    "GOOGLE_GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "GOOGLE_GENAI_API_KEY",
+    "GEMINI_KEY",
+    "GOOGLE_AI_API_KEY",
+    "GOOGLE_AI_STUDIO_API_KEY",
+    "GOOGLE_GENAI_KEY",
+  ];
+  for (const variable of preferredNames) {
     const key = Deno.env.get(variable)?.trim();
     if (key) return { key, variable };
   }
+  const candidates = Object.keys(Deno.env.toObject())
+    .filter((name) => /(?:GEMINI|GOOGLE)/i.test(name) && /(?:API|GENAI|AI_STUDIO)/i.test(name) && /(?:KEY|TOKEN)/i.test(name))
+    .sort();
+  for (const variable of candidates) {
+    const key = Deno.env.get(variable)?.trim();
+    if (key) return { key, variable };
+  }
+  console.error("[docs-intelligence] No Gemini key found. Matching environment variable names:", candidates);
   return { key: "", variable: "" };
 }
 
 const textActions: Record<string, string> = {
   summarize: "Summarise accurately, retaining important facts, names, dates, figures and conclusions. Do not add facts.",
+  summarize_topic: "Provide an objective, structured, factual overview of the topic based on the supplied description and questions. Distinguish established facts from areas requiring primary-source verification. Do not invent citations or figures.",
   rewrite: "Rewrite for clarity, coherence and professional quality while preserving meaning, facts and intent.",
   grammar: "Correct grammar, spelling, punctuation and sentence construction without changing meaning.",
   tone: "Improve the writing using the requested tone while preserving meaning and factual details.",
@@ -150,6 +169,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
   const configuredKey = getGeminiApiKey();
   const apiKey = configuredKey.key;
   if (!apiKey) return respond({ error: "Dipa is not configured. Add the Gemini API key to Supabase Edge Function secrets using GEMINI_API_KEY (recommended), GOOGLE_GEMINI_API_KEY, GOOGLE_API_KEY or GOOGLE_GENAI_API_KEY." }, 503);
+  console.info("[docs-intelligence] Gemini key resolved from environment variable:", configuredKey.variable);
   if (action === "health") {
     try {
       await gemini(apiKey, "gemini-3.5-flash-lite", "Reply with exactly: OK.", { tokens: 32 });

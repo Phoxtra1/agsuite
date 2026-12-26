@@ -4,7 +4,7 @@ import {
   ChevronRight, ChevronLeft, Loader2, Scale,
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { DipaLegalPanel } from "./DipaLegalPanel";
 import { DocWizardsPanel } from "./DocWizardsPanel";
@@ -86,7 +86,17 @@ export function AmnivaIntelligencePanel({
       const { data, error } = await supabase.functions.invoke("docs-intelligence", {
         body: { action, text, scope: selection ? "selection" : "document" },
       });
-      if (error) throw error;
+      if (error) {
+        let message = error.message || "Try again.";
+        const ctx = (error as any)?.context;
+        if (ctx && typeof ctx.json === "function") {
+          try {
+            const payload = await ctx.clone().json();
+            if (payload?.error) message = String(payload.error);
+          } catch { /* Keep default message */ }
+        }
+        throw new Error(message);
+      }
       const result = (data as any)?.result || (data as any)?.text || "";
       if (!result) {
         toast({ title: `${label}: no result`, variant: "destructive" as any });

@@ -717,6 +717,7 @@ export function PageCanvas({
     if (!pmRoot) return;
     // One physical sheet step in editor-local coordinates.
     const pageStep = h + PAGE_GAP;
+    const scale = zoom || 1;
 
     let running = false;
 
@@ -729,27 +730,28 @@ export function PageCanvas({
         children.forEach((c) => {
           if (c.dataset.pcPushed) {
             c.style.marginTop = c.dataset.pcOrigMt || "";
+            delete c.dataset.pcOrigMt;
             delete c.dataset.pcPushed;
           }
         });
 
-        // 2. Walk in document order, re-measuring live after each push so the
-        //    cascade is always based on real layout (margins included).
+        // 2. Walk in document order, re-measuring live (unscaled) after each
+        //    push so the cascade is always based on real CSS layout pixels.
         let forceNextPage = false;
         for (const child of children) {
           const rootTop = pmRoot.getBoundingClientRect().top;
           const rect = child.getBoundingClientRect();
-          const top = rect.top - rootTop;
-          const height = rect.height;
+          const top = (rect.top - rootTop) / scale;
+          const height = rect.height / scale;
           const isBreak =
             child.hasAttribute("data-page-break") || child.classList.contains("page-break");
 
-          const page = Math.max(0, Math.floor(top / pageStep));
+          const page = Math.max(0, Math.floor((top + 0.5) / pageStep));
           const pageBottom = page * pageStep + innerHeight;
 
           const pageStart = page * pageStep;
           const startsAtPageTop = Math.abs(top - pageStart) <= 3;
-          const crossesPageBottom = height > 0 && top + height > pageBottom;
+          const crossesPageBottom = height > 0 && top + height > pageBottom - 0.5;
           // A normal block that does not fit in the remaining page space moves
           // intact to the next sheet. Oversized paragraphs are handled below by
           // splitting at a real rendered line boundary instead of overflowing.
@@ -758,12 +760,23 @@ export function PageCanvas({
             (crossesPageBottom && !startsAtPageTop && height > 0);
 
           if (needsPush && !isBreak) {
-            const push = (page + 1) * pageStep - top;
-            if (push > 0) {
-              const computedMt = parseFloat(getComputedStyle(child).marginTop) || 0;
+            const targetTop = (page + 1) * pageStep;
+            const push = targetTop - top;
+            if (push > 0.5) {
+              const isContinuation = child.getAttribute("data-page-continuation") === "true";
+              const computedMt = isContinuation ? 0 : (parseFloat(getComputedStyle(child).marginTop) || 0);
               child.dataset.pcOrigMt = child.style.marginTop || "";
               child.dataset.pcPushed = "1";
-              child.style.marginTop = `${computedMt + push}px`;
+              let nextMt = computedMt + push;
+              child.style.marginTop = `${nextMt}px`;
+
+              // Compensate for any CSS margin collapse against the previous sibling.
+              const afterTop = (child.getBoundingClientRect().top - pmRoot.getBoundingClientRect().top) / scale;
+              const delta = targetTop - afterTop;
+              if (Math.abs(delta) > 0.5) {
+                nextMt = Math.max(0, nextMt + delta);
+                child.style.marginTop = `${nextMt}px`;
+              }
             }
           }
 
@@ -781,12 +794,12 @@ export function PageCanvas({
           for (const block of children) {
             if (block.tagName !== "P") continue;
             const rect = block.getBoundingClientRect();
-            const top = rect.top - rootTop;
-            const height = rect.height;
-            if (height <= innerHeight + 2) continue;
+            const top = (rect.top - rootTop) / scale;
+            const height = rect.height / scale;
+            if (height <= innerHeight + 1) continue;
 
-            const page = Math.max(0, Math.floor(top / pageStep));
-            const boundary = rootTop + page * pageStep + innerHeight;
+            const page = Math.max(0, Math.floor((top + 0.5) / pageStep));
+            const pageBottomLocal = page * pageStep + innerHeight;
             let currentLineTop: number | null = null;
             let currentLineStart: number | null = null;
             const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
@@ -800,8 +813,11 @@ export function PageCanvas({
                 const charRect = range.getBoundingClientRect();
                 if (!charRect.height) continue;
 
-                if (currentLineTop === null || Math.abs(charRect.top - currentLineTop) > 1) {
-                  currentLineTop = charRect.top;
+                const charTopLocal = (charRect.top - rootTop) / scale;
+                const charBottomLocal = (charRect.bottom - rootTop) / scale;
+
+                if (currentLineTop === null || Math.abs(charTopLocal - currentLineTop) > 1) {
+                  currentLineTop = charTopLocal;
                   try {
                     const candidate = editor.view.posAtDOM(textNode, offset);
                     const resolved = editor.state.doc.resolve(candidate);
@@ -815,7 +831,7 @@ export function PageCanvas({
                   }
                 }
 
-                if (charRect.bottom > boundary + 1) {
+                if (charBottomLocal > pageBottomLocal - 0.5) {
                   splitAt = currentLineStart;
                   break;
                 }
@@ -836,7 +852,7 @@ export function PageCanvas({
                 return true;
               });
               const blockEnd = blockStart + blockNodeSize;
-              if (blockStart >= 0 && splitAt > blockStart && splitAt < blockEnd - 1) {
+              if (blockStart >= 0 && splitAt > blockStart + 1 && splitAt < blockEnd - 1) {
                 try {
                   const tr = editor.state.tr.split(splitAt, 1, [
                     { type: splitNodeType, attrs: { pageContinuation: true } },
@@ -852,12 +868,12 @@ export function PageCanvas({
           }
         }
 
-        // 4. Report the flowed height so the page count matches reality.
+        // 4. Report the flowed height (unscaled) so the page count matches reality.
         const last = children[children.length - 1];
         if (last) {
           const rootTop = pmRoot.getBoundingClientRect().top;
           const r = last.getBoundingClientRect();
-          setFlowHeight(r.top - rootTop + r.height);
+          setFlowHeight((r.top - rootTop + r.height) / scale);
         } else {
           setFlowHeight(0);
         }
@@ -879,7 +895,7 @@ export function PageCanvas({
       editor?.off("update", onUpdate);
       editor?.off("transaction", onUpdate);
     };
-  }, [editor, innerHeight, settings.mode, h, margins.top, margins.bottom]);
+  }, [editor, innerHeight, settings.mode, h, margins.top, margins.bottom, zoom]);
 
   // Hard page breaks: `<div data-page-break></div>` OR `.page-break`.
   const hardBreaks = useMemo(() => {
@@ -934,9 +950,9 @@ export function PageCanvas({
         display: block;
       }
       .doc-canvas figure { margin: 8px 0; }
-      .doc-canvas .ProseMirror { outline: none; min-height: 100%; }
-      .doc-canvas .ProseMirror p[data-page-continuation="true"] {
-        margin-top: 0 !important;
+      .doc-canvas .ProseMirror { outline: none; min-height: 100%; display: flow-root; }
+      .doc-canvas .ProseMirror p[data-page-continuation="true"]:not([data-pc-pushed="1"]) {
+        margin-top: 0;
       }
       /* Prevent block content from straddling the page border — jump to next */
       .doc-canvas .ProseMirror > * {
@@ -996,15 +1012,16 @@ export function PageCanvas({
         className="relative"
         style={{ width: w, height: stackHeight, margin: "0 auto" }}
       >
-        {/* Render page gap covers to mask any text passing through the gaps on screen */}
+        {/* Render opaque page gap covers so overflowing text never shows between sheets */}
         {Array.from({ length: pageCount - 1 }).map((_, gapIdx) => (
           <div
             key={`gap-cover-${gapIdx}`}
-            className="absolute left-[-100px] right-[-100px] bg-muted/30 print:hidden"
+            className="absolute left-[-100px] right-[-100px] print:hidden"
             style={{
               top: (gapIdx + 1) * h + gapIdx * PAGE_GAP,
               height: PAGE_GAP,
-              zIndex: 3, // Sit above absolute text canvas (zIndex 2) but below dialogs
+              background: "color-mix(in srgb, hsl(var(--muted)) 30%, hsl(var(--background)))",
+              zIndex: 4, // Sit above absolute text canvas (zIndex 2) and margin masks (zIndex 3)
               pointerEvents: "none", // Let clicks pass through to selection/editor
             }}
           />
@@ -1032,8 +1049,9 @@ export function PageCanvas({
             const pmRoot = wrap.querySelector<HTMLElement>(".ProseMirror");
             if (!pmRoot) return;
 
-            const startY = i * innerHeight;
-            const endY = (i + 1) * innerHeight;
+            const scale = zoom || 1;
+            const startY = i * (h + PAGE_GAP);
+            const endY = startY + innerHeight;
             const wrapTop = wrap.getBoundingClientRect().top;
 
             const tr = editor.state.tr;
@@ -1045,8 +1063,8 @@ export function PageCanvas({
                 const domNode = editor.view.nodeDOM(pos) as HTMLElement;
                 if (domNode) {
                   const r = domNode.getBoundingClientRect();
-                  const top = r.top - wrapTop;
-                  const middle = top + r.height / 2;
+                  const top = (r.top - wrapTop) / scale;
+                  const middle = top + (r.height / scale) / 2;
 
                   // If the middle of the element is on this page, queue it for deletion
                   if (middle >= startY && middle < endY) {
@@ -1086,14 +1104,15 @@ export function PageCanvas({
             if (!wrap) return;
             const pmRoot = wrap.querySelector<HTMLElement>(".ProseMirror");
             if (!pmRoot) return;
-            const startY = i * innerHeight;
-            const endY = (i + 1) * innerHeight;
+            const scale = zoom || 1;
+            const startY = i * (h + PAGE_GAP);
+            const endY = startY + innerHeight;
             const wrapTop = wrap.getBoundingClientRect().top;
             const parts: string[] = [];
             for (const child of Array.from(pmRoot.children) as HTMLElement[]) {
               const r = child.getBoundingClientRect();
-              const top = r.top - wrapTop;
-              if (top + r.height >= startY && top < endY) parts.push(child.innerText || "");
+              const top = (r.top - wrapTop) / scale;
+              if (top + r.height / scale >= startY && top < endY) parts.push(child.innerText || "");
             }
             const text = parts.join("\n").trim();
             if (!text) { toast({ title: "This page is empty" }); return; }
@@ -1123,6 +1142,33 @@ export function PageCanvas({
                 )}
                 <OverlayLayerView items={overlays} layer="behind" pageIndex={i}
                   onChange={onOverlaysChange} selectedId={selectedOverlayId} onSelect={onSelectOverlay} />
+                {/* Opaque inner top/bottom margin masks so text never passes behind page borders */}
+                <div
+                  aria-hidden
+                  className="pointer-events-none"
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: innerTop,
+                    background: settings.pageColor ?? "#ffffff",
+                    zIndex: 3,
+                  }}
+                />
+                <div
+                  aria-hidden
+                  className="pointer-events-none"
+                  style={{
+                    position: "absolute",
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: innerBottom,
+                    background: settings.pageColor ?? "#ffffff",
+                    zIndex: 3,
+                  }}
+                />
                 <PageChrome pageIndex={i} pageCount={pageCount} settings={settings} margins={margins}
                   onHeaderChange={onHeaderChange} onFooterChange={onFooterChange} today={today} />
                 <OverlayLayerView items={overlays} layer="front" pageIndex={i}

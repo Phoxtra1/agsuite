@@ -32,10 +32,8 @@ export type DateIncidentRecord = {
   sources: DateIncidentSource[];
 };
 
-async function invokeDipa(action: string, body: Record<string, unknown>) {
-  return supabase.functions.invoke("docs-intelligence", {
-    body: { action, ...body },
-  });
+async function invokeDipa(body: Record<string, unknown>) {
+  return supabase.functions.invoke("docs-intelligence", { body });
 }
 
 function extractJsonPayload(data: any): any {
@@ -255,7 +253,7 @@ export async function searchDateIncidents(params: {
   ].join("\n\n");
 
   try {
-    const { data, error } = await invokeDipa("docs-intelligence", {
+    const { data, error } = await invokeDipa({
       action: "historical_events_search",
       task: "date_and_incidents",
       date,
@@ -294,7 +292,7 @@ export async function askAboutTopic(params: {
   const { topicTitle, categoryTitle, description, questions = [], referenceSources = [] } = params;
   try {
     const prompt = `Topic: ${topicTitle} (${categoryTitle})\nDescription: ${description}\nQuestions: ${questions.join("; ")}`;
-    const { data, error } = await invokeDipa("docs-intelligence", {
+    const { data, error } = await invokeDipa({
       action: "summarize_topic",
       text: prompt,
       category: categoryTitle,

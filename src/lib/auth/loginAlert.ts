@@ -24,18 +24,38 @@ function getDeviceFingerprint(): string {
   return `fp_${Math.abs(hash).toString(36)}`;
 }
 
-/** Call after successful login to check for new device and send alert if needed */
+/** Call after successful login to record/check the device in Supabase login_devices (non-blocking). */
 export async function checkLoginDevice(): Promise<void> {
   if (!isSupabaseConfigured) return;
   try {
-    const fingerprint = getDeviceFingerprint();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user?.id) return;
 
-    await supabase.functions.invoke("login-alert", {
-      body: {
-        fingerprint,
-        userAgent: navigator.userAgent,
-      },
-    });
+    const fingerprint = getDeviceFingerprint();
+    const now = new Date().toISOString();
+
+    const { data: existing } = await supabase
+      .from("login_devices")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("device_fingerprint", fingerprint)
+      .maybeSingle();
+
+    if (existing?.id) {
+      await supabase
+        .from("login_devices")
+        .update({ last_seen_at: now, user_agent: navigator.userAgent })
+        .eq("id", existing.id)
+        .eq("user_id", user.id);
+    } else {
+      await supabase.from("login_devices").insert({
+        user_id: user.id,
+        device_fingerprint: fingerprint,
+        user_agent: navigator.userAgent,
+        first_seen_at: now,
+        last_seen_at: now,
+      });
+    }
   } catch (err) {
     // Non-blocking — don't disrupt the login flow
     console.warn("[loginAlert] Device check failed (non-blocking):", err);

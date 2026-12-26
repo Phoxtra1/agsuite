@@ -6,7 +6,7 @@ import {
   FileSearch, ShieldCheck, AlertCircle, ExternalLink
 } from "lucide-react";
 import type { Editor } from "@tiptap/react";
-import { supabase } from "@/integrations/appwrite/client";
+import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 
 export interface LegalAuthority {
@@ -75,7 +75,17 @@ export function DipaLegalPanel({ editor, onClose }: DipaLegalPanelProps) {
         body: { action: "dipa_legal_analysis", text },
       });
 
-      if (error) throw error;
+      if (error) {
+        let message = error.message || "Please check the connection and try again.";
+        const ctx = (error as any)?.context;
+        if (ctx && typeof ctx.json === "function") {
+          try {
+            const payload = await ctx.clone().json();
+            if (payload?.error) message = String(payload.error);
+          } catch { /* Keep default message */ }
+        }
+        throw new Error(message);
+      }
       if (!data?.analysis) throw new Error(data?.error || "Dipa Legal returned no assessment.");
       setAnalysis(data.analysis);
       toast({ title: "Dipa Legal Assessment Ready", description: "Gemini-powered assessment completed." });

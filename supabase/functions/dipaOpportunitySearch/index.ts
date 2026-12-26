@@ -7,12 +7,30 @@ const corsHeaders = {
 const respond = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
-function geminiKey(): string {
-  for (const name of ["GEMINI_API_KEY", "GOOGLE_GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_API_KEY"]) {
+function geminiKey(): { key: string; variable: string } {
+  const preferredNames = [
+    "GEMINI_API_KEY",
+    "GOOGLE_GEMINI_API_KEY",
+    "GOOGLE_API_KEY",
+    "GOOGLE_GENAI_API_KEY",
+    "GEMINI_KEY",
+    "GOOGLE_AI_API_KEY",
+    "GOOGLE_AI_STUDIO_API_KEY",
+    "GOOGLE_GENAI_KEY",
+  ];
+  for (const name of preferredNames) {
     const value = Deno.env.get(name)?.trim();
-    if (value) return value;
+    if (value) return { key: value, variable: name };
   }
-  return "";
+  const candidates = Object.keys(Deno.env.toObject())
+    .filter((name) => /(?:GEMINI|GOOGLE)/i.test(name) && /(?:API|GENAI|AI_STUDIO)/i.test(name) && /(?:KEY|TOKEN)/i.test(name))
+    .sort();
+  for (const name of candidates) {
+    const value = Deno.env.get(name)?.trim();
+    if (value) return { key: value, variable: name };
+  }
+  console.error("[dipaOpportunitySearch] No Gemini key found. Matching environment variable names:", candidates);
+  return { key: "", variable: "" };
 }
 
 function cleanJson(value: string): string {
@@ -52,10 +70,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
   const region = String(body.region || "Ghana").trim().slice(0, 160);
   if (query.length < 3) return respond({ error: "Enter a search query of at least three characters." }, 400);
 
-  const apiKey = geminiKey();
+  const configuredKey = geminiKey();
+  const apiKey = configuredKey.key;
   if (!apiKey) {
     return respond({ error: "Dipa is not configured. Add the Gemini API key to Supabase Edge Function secrets using GEMINI_API_KEY (recommended), GOOGLE_GEMINI_API_KEY, GOOGLE_API_KEY or GOOGLE_GENAI_API_KEY." }, 503);
   }
+  console.info("[dipaOpportunitySearch] Gemini key resolved from environment variable:", configuredKey.variable);
 
   const prompt = [
     "You are Dipa, Amineva's business opportunity and prospect intelligence assistant.",
