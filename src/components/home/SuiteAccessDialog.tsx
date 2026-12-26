@@ -118,7 +118,7 @@ export default function SuiteAccessDialog({
               htmlFor="footer-suite-access-code"
               className="text-sm font-medium text-foreground"
             >
-              System Manager Code (alphanumeric)
+              System Manager Code
             </label>
 
             <div className="relative">
@@ -134,8 +134,7 @@ export default function SuiteAccessDialog({
                 value={code}
                 onChange={(event) => setCode(event.target.value)}
                 required
-                maxLength={128}
-                pattern="[A-Za-z0-9]+"
+                maxLength={256}
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"
