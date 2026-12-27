@@ -32,9 +32,8 @@ function allowRequest(ip: string): boolean {
 const TTS_MODEL = "gemini-3.8-flash-tts";
 const VOICE_DISPLAY_NAME = "Dipa Ghanaian English";
 const VOICE_DESCRIPTION =
-  "A warm, clear, mature adult feminine voice speaking English with a natural Ghanaian English accent from Accra, Ghana. " +
-  "Use authentic Ghanaian English pronunciation, vowel quality, stress and conversational intonation, with the measured, articulate delivery of a helpful professional. " +
-  "Keep the regional character natural and respectful, never exaggerated or caricatured.";
+  "A warm, articulate adult voice speaking English with a natural Ghanaian English accent from Accra, Ghana. " +
+  "Use recognisably West African pronunciation, rhythm and conversational intonation; sound clear, composed and professional, never exaggerated.";
 
 let cachedVoiceId: string | null = null;
 let voiceCreation: Promise<string> | null = null;
@@ -46,7 +45,6 @@ async function getDipaVoice(apiKey: string): Promise<string> {
   voiceCreation = (async () => {
     const listUrl = new URL("https://generativelanguage.googleapis.com/v1beta/voices");
     listUrl.searchParams.set("type", "prompted");
-    listUrl.searchParams.set("search", VOICE_DISPLAY_NAME);
     listUrl.searchParams.set("page_size", "100");
 
     const listResponse = await fetch(listUrl, {
@@ -85,13 +83,6 @@ async function getDipaVoice(apiKey: string): Promise<string> {
           type: "prompted",
           display_name: VOICE_DISPLAY_NAME,
           language_code: "en-GH",
-          region_code: "GH",
-          accent: "Ghanaian",
-          persona: "Warm, Friendly Professional Assistant",
-          context: "Conversational",
-          gender: "female",
-          pitch: "medium",
-          description: "Warm, clear, mature, composed and naturally conversational.",
           prompted: { input: VOICE_DESCRIPTION },
         },
       }),
