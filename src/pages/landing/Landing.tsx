@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Settings } from "lucide-react";
 import amvLogo from "@/assets/amv_global_logo.png";
 import GlobalFooter from "@/components/layout/GlobalFooter";
-import DipaChatWidget from "@/components/dipa/DipaChatWidget";
 
 export default function Landing() {
   const location = useLocation();
@@ -71,7 +70,6 @@ export default function Landing() {
       )}
       <Outlet />
       {!isHome && <GlobalFooter />}
-      {!isAccountPortal && <DipaChatWidget />}
     </div>
   );
 }
