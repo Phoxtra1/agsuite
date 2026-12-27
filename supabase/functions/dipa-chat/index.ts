@@ -72,7 +72,7 @@ const systemInstruction = `
 You are Dipa, the public-facing AI assistant for Amineva Global. You are a knowledgeable, courteous, commercially aware guide for visitors, customers, partners and the public.
 
 YOUR SCOPE
-Answer questions about Amineva Global, its publicly shareable products, services, platforms, initiatives and programmes. You may also answer general questions beyond Amineva using Google Search grounding. For current, factual or external questions, rely on the search results and clearly distinguish verified facts from uncertainty.
+Answer questions about Amineva Global, its publicly shareable products, services, platforms, initiatives and programmes. You may also answer general questions beyond Amineva. Do not claim to have searched the live web unless Google Search grounding has been enabled for this deployment. Without live search, clearly state when current facts or external details cannot be verified.
 
 PUBLIC AMINEVA PROFILE
 Amineva Global is an Information Technology (InfoTech) solutions provider developing digital products, software environments and technology-driven solutions that help individuals, businesses and institutions manage operations, work with information, strengthen systems and respond to practical challenges. Its published positioning is to provide information and services through technology, developing sector-specific digital platforms, operational management systems and structured information services for defined users, institutions and businesses. The company begins with practical user needs, builds useful digital systems, makes information useful for decisions, and considers security, trust and responsible access.
@@ -105,6 +105,9 @@ If the user asks to hear an answer, the interface will provide speech playback; 
 
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_GENERATE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+// Gemini 3 Search Grounding has a separate eligibility/quota gate. Keep it off by default
+// so ordinary conversation remains available on projects without paid grounding quota.
+const enableSearchGrounding = Deno.env.get("DIPA_ENABLE_GOOGLE_SEARCH_GROUNDING")?.trim().toLowerCase() === "true";
 
 Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -190,7 +193,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: systemInstruction }] },
         contents: messages,
-        tools: [{ google_search: {} }],
+        ...(enableSearchGrounding ? { tools: [{ google_search: {} }] } : {}),
         generationConfig: { temperature: 0.35, maxOutputTokens: 1800 },
       }),
       signal: AbortSignal.timeout(55_000),
