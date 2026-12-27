@@ -29,12 +29,12 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
-  const [voiceLoading, setVoiceLoading] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [footerBottom, setFooterBottom] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -42,10 +42,19 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
 
   useEffect(() => () => {
     recognitionRef.current?.stop?.();
-    if (typeof window !== "undefined") {
-      window.speechSynthesis?.cancel();
-    }
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
   }, []);
+
+  useEffect(() => {
+    if (!open || !("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    const refreshVoices = () => {
+      voicesRef.current = synth.getVoices();
+    };
+    refreshVoices();
+    synth.addEventListener("voiceschanged", refreshVoices);
+    return () => synth.removeEventListener("voiceschanged", refreshVoices);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -145,7 +154,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
     }
   };
 
-  const speak = async (content: string) => {
+  const speak = (content: string) => {
     const text = cleanAnswer(content);
     if (!text) {
       setVoiceError("There is no response text to play.");
@@ -157,86 +166,55 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
       return;
     }
 
-    window.speechSynthesis.cancel();
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    setSpeaking(false);
     setVoiceError("");
-    setVoiceLoading(true);
 
-    try {
-      // Some browsers load their installed and online voices asynchronously.
-      // Wait briefly for the voice catalogue instead of choosing from an empty list.
-      const voices = await new Promise<SpeechSynthesisVoice[]>((resolve) => {
-        const synth = window.speechSynthesis;
-        const existing = synth.getVoices();
-        if (existing.length) {
-          resolve(existing);
-          return;
-        }
+    // Voices are loaded as the Dipa panel opens. Keep speech.speak() directly
+    // inside the click path to avoid browser autoplay/user-activation blocks.
+    const voices = synth.getVoices();
+    if (voices.length) voicesRef.current = voices;
+    const availableVoices = voicesRef.current;
 
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          window.clearTimeout(timeout);
-          synth.removeEventListener("voiceschanged", finish);
-          resolve(synth.getVoices());
-        };
-        const timeout = window.setTimeout(finish, 1800);
-        synth.addEventListener("voiceschanged", finish);
-      });
+    const regionalVoice = availableVoices.find((voice) => /^en[-_]GH$/i.test(voice.lang))
+      || availableVoices.find((voice) => /^en[-_]NG$/i.test(voice.lang))
+      || availableVoices.find((voice) => /Ghanaian|Ghana|Nigerian|Nigeria/i.test(voice.name));
 
-      const regionalVoice = voices.find((voice) => /^en[-_]GH$/i.test(voice.lang))
-        || voices.find((voice) => /^en[-_]NG$/i.test(voice.lang))
-        || voices.find((voice) => /Ghanaian|Ghana|Nigerian|Nigeria/i.test(voice.name));
+    const fallbackVoice = regionalVoice ? undefined
+      : availableVoices.find((voice) => voice.default && /^en/i.test(voice.lang))
+        || availableVoices.find((voice) => /^en[-_]ZA$/i.test(voice.lang))
+        || availableVoices.find((voice) => /^en[-_]GB$/i.test(voice.lang))
+        || availableVoices.find((voice) => /^en[-_]US$/i.test(voice.lang))
+        || availableVoices.find((voice) => /^en/i.test(voice.lang));
 
-      // If the device does not have a Ghanaian/Nigerian voice, keep playback
-      // available but make the accent limitation explicit to the listener.
-      const fallbackVoice = regionalVoice ? undefined
-        : voices.find((voice) => /^en[-_]ZA$/i.test(voice.lang))
-          || voices.find((voice) => /^en[-_]GB$/i.test(voice.lang))
-          || voices.find((voice) => /^en[-_]US$/i.test(voice.lang))
-          || voices.find((voice) => /^en/i.test(voice.lang));
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = regionalVoice?.lang || fallbackVoice?.lang || "en-GH";
+    if (regionalVoice) utterance.voice = regionalVoice;
+    else if (fallbackVoice) utterance.voice = fallbackVoice;
+    utterance.rate = 0.94;
+    utterance.pitch = 1;
 
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = regionalVoice?.lang || "en-GH";
-      if (regionalVoice) utterance.voice = regionalVoice;
-      else if (fallbackVoice) utterance.voice = fallbackVoice;
-      utterance.rate = 0.94;
-      utterance.pitch = 1;
-
-      utterance.onstart = () => {
-        setVoiceLoading(false);
-        setSpeaking(true);
-      };
-      utterance.onend = () => {
-        setSpeaking(false);
-        setVoiceLoading(false);
-      };
-      utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
-        setSpeaking(false);
-        setVoiceLoading(false);
-        setVoiceError(event.error === "not-allowed"
-          ? "The browser blocked audio playback. Check the site's sound permission and press Listen again."
-          : "The browser could not play this voice. Check your device's speech voices and try again.");
-      };
-
-      if (!regionalVoice) {
-        setVoiceError("No Ghanaian or Nigerian English voice is installed in this browser. Playing with the closest available English voice.");
-      }
-      window.speechSynthesis.resume();
-      window.speechSynthesis.speak(utterance);
-    } catch (error) {
+    utterance.onstart = () => setSpeaking(true);
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
       setSpeaking(false);
-      setVoiceLoading(false);
-      setVoiceError(error instanceof Error && error.message
-        ? error.message
-        : "Dipa's voice could not start. Please try again.");
+      if (event.error === "canceled" || event.error === "interrupted") return;
+      setVoiceError(event.error === "not-allowed"
+        ? "The browser blocked audio playback. Check the site's sound permission and press Listen again."
+        : "The browser could not play speech. Check your device's speech settings and try again.");
+    };
+
+    if (!regionalVoice) {
+      setVoiceError("This device has no Ghanaian or Nigerian English voice available. Playing with the closest installed English voice instead.");
     }
+    synth.resume();
+    synth.speak(utterance);
   };
 
   const stopSpeaking = () => {
     window.speechSynthesis?.cancel();
     setSpeaking(false);
-    setVoiceLoading(false);
   };
 
   return (
@@ -312,7 +290,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                       {message.role === "assistant" && (
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           <button type="button" onClick={() => speaking ? stopSpeaking() : speak(message.content)} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground">
-                            {speaking ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}{voiceLoading ? "Preparing audio…" : speaking ? "Stop audio" : "Listen"}
+                            {speaking ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}{speaking ? "Stop audio" : "Listen"}
                           </button>
                           {message.sources?.map((source, sourceIndex) => (
                             <a key={sourceIndex} href={source.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[10px] text-muted-foreground hover:text-foreground">
