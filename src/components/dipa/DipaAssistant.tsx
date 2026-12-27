@@ -35,8 +35,8 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
+  const audioRef = useRef<AudioBufferSourceNode | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
   const speechRequestRef = useRef(0);
 
   useEffect(() => {
@@ -46,12 +46,12 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
   useEffect(() => () => {
     recognitionRef.current?.stop?.();
     speechRequestRef.current += 1;
-    audioRef.current?.pause();
+    audioRef.current?.stop();
+    audioRef.current?.disconnect();
     audioRef.current = null;
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
+    const audioContext = audioContextRef.current;
+    audioContextRef.current = null;
+    if (audioContext && audioContext.state !== "closed") void audioContext.close();
   }, []);
 
   useEffect(() => {
@@ -169,7 +169,20 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
     setSpeaking(true);
     setVoiceLoading(true);
 
+    let audioContext: AudioContext | null = null;
+
     try {
+      // Unlock audio output directly from the user's Listen click before the
+      // network request, so playback is not blocked by delayed user activation.
+      const AudioContextConstructor = window.AudioContext || (window as any).webkitAudioContext;
+      if (!AudioContextConstructor) {
+        throw new Error("This browser does not support Dipa's audio playback.");
+      }
+
+      audioContext = new AudioContextConstructor();
+      audioContextRef.current = audioContext;
+      await audioContext.resume();
+
       const { data, error } = await supabase.functions.invoke("dipa-speech", {
         body: { text },
       });
@@ -198,47 +211,42 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
         audioBytes[index] = binary.charCodeAt(index);
       }
 
-      const audioBlob = new Blob([audioBytes], { type: data.mimeType || "audio/wav" });
-      const objectUrl = URL.createObjectURL(audioBlob);
-      const audio = new Audio(objectUrl);
-      audio.preload = "auto";
-      audioRef.current = audio;
-      audioUrlRef.current = objectUrl;
+      const audioData = audioBytes.buffer.slice(
+        audioBytes.byteOffset,
+        audioBytes.byteOffset + audioBytes.byteLength,
+      ) as ArrayBuffer;
+      const decodedAudio = await audioContext.decodeAudioData(audioData);
 
-      const releaseAudio = () => {
-        if (audioUrlRef.current === objectUrl) {
-          URL.revokeObjectURL(objectUrl);
-          audioUrlRef.current = null;
+      if (requestId !== speechRequestRef.current) return;
+      if (audioContext.state === "suspended") await audioContext.resume();
+
+      const source = audioContext.createBufferSource();
+      source.buffer = decodedAudio;
+      source.connect(audioContext.destination);
+      audioRef.current = source;
+
+      source.onended = () => {
+        source.disconnect();
+        if (requestId === speechRequestRef.current) {
+          setSpeaking(false);
+          setVoiceLoading(false);
           audioRef.current = null;
+          if (audioContextRef.current === audioContext) {
+            audioContextRef.current = null;
+            if (audioContext && audioContext.state !== "closed") void audioContext.close();
+          }
         }
-      };
-
-      audio.onended = () => {
-        if (speechRequestRef.current === requestId) {
-          setSpeaking(false);
-          setVoiceLoading(false);
-        }
-        releaseAudio();
-      };
-      audio.onerror = () => {
-        if (speechRequestRef.current === requestId) {
-          setSpeaking(false);
-          setVoiceLoading(false);
-          setVoiceError("Audio playback failed in this browser. Check the device volume and try again.");
-        }
-        releaseAudio();
       };
 
       setVoiceLoading(false);
-      await audio.play();
+      source.start(0);
     } catch (error) {
       if (requestId !== speechRequestRef.current) return;
-      audioRef.current?.pause();
+      audioRef.current?.stop();
+      audioRef.current?.disconnect();
       audioRef.current = null;
-      if (audioUrlRef.current) {
-        URL.revokeObjectURL(audioUrlRef.current);
-        audioUrlRef.current = null;
-      }
+      if (audioContextRef.current === audioContext) audioContextRef.current = null;
+      if (audioContext && audioContext.state !== "closed") void audioContext.close();
       setSpeaking(false);
       setVoiceLoading(false);
       setVoiceError(error instanceof Error && error.message
@@ -249,12 +257,12 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
 
   const stopSpeaking = () => {
     speechRequestRef.current += 1;
-    audioRef.current?.pause();
+    audioRef.current?.stop();
+    audioRef.current?.disconnect();
     audioRef.current = null;
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current);
-      audioUrlRef.current = null;
-    }
+    const audioContext = audioContextRef.current;
+    audioContextRef.current = null;
+    if (audioContext && audioContext.state !== "closed") void audioContext.close();
     setSpeaking(false);
     setVoiceLoading(false);
   };
