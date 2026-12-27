@@ -5,11 +5,11 @@ import type { ProductData } from "@/types/product";
 
 
 export const DEFAULT_ADMIN_PRODUCTS: ProductData[] = [
-  { id: "datalens", name: "DataLens", shortName: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", status: "live", url: "https://dl.amineva.com", adminUrl: "https://dl.amineva.com", order: 1, isPublic: true, isExternal: true },
-  { id: "inventra", name: "Inventra", shortName: "Inventra", description: "Inventory, commerce, sales and operational management infrastructure.", status: "live", url: "https://stock.amineva.com", adminUrl: "https://stock.amineva.com", order: 2, isPublic: true },
-  { id: "sikasem", name: "Sikasɛm", shortName: "Sikasɛm", description: "Financial operations, monitoring, workflow intelligence and operational oversight.", status: "live", url: "https://ops.amineva.com", adminUrl: "https://ops.amineva.com", order: 3, isPublic: true },
-  { id: "agroclimate", name: "AgroClimate", shortName: "AgroClimate", description: "Agricultural climate intelligence and decision support.", status: "live", url: "https://agro.amineva.com", adminUrl: "https://agro.amineva.com", order: 5, isPublic: true },
-  { id: "adesua", name: "Adesua", shortName: "Adesua", description: "Career development and professional pathways platform.", status: "live", url: "https://as.amineva.com", adminUrl: "https://as.amineva.com", order: 6, isPublic: true },
+  { id: "datalens", name: "DataLens", shortName: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", status: "live", url: "https://dl.amineva.com", adminUrl: "https://dl.amineva.com/admin", order: 1, isPublic: true, isExternal: true },
+  { id: "inventra", name: "Inventra", shortName: "Inventra", description: "Inventory, commerce, sales and operational management infrastructure.", status: "live", url: "https://stock.amineva.com", adminUrl: "https://stock.amineva.com/admin", order: 2, isPublic: true },
+  { id: "sikasem", name: "Sikasɛm", shortName: "Sikasɛm", description: "Financial operations, monitoring, workflow intelligence and operational oversight.", status: "live", url: "https://ops.amineva.com", adminUrl: "https://ops.amineva.com/admin", order: 3, isPublic: true },
+  { id: "agroclimate", name: "AgroClimate", shortName: "AgroClimate", description: "Agricultural climate intelligence and decision support.", status: "live", url: "https://agro.amineva.com", adminUrl: "https://agro.amineva.com/admin", order: 5, isPublic: true },
+  { id: "adesua", name: "Adesua", shortName: "Adesua", description: "Career development and professional pathways platform.", status: "live", url: "https://as.amineva.com", adminUrl: "https://as.amineva.com/admin", order: 6, isPublic: true },
   { id: "admin-info", name: "Info Solution", shortName: "INFO", description: "System Manager", status: "live", adminUrl: "https://info.amineva.com/admin", order: 7, isPublic: true },
 ];
 
