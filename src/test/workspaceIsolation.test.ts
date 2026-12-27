@@ -83,8 +83,8 @@ import { listFolder } from "@/lib/workspace/drive/documents";
 
 // ---------------------------------------------------------------- helpers
 
-const USER_A = { id: "user-a-0000-0000", email: "a@amineva.com" };
-const USER_B = { id: "user-b-1111-1111", email: "b@amineva.com" };
+const USER_A = { id: "00000000-0000-4000-8000-000000000001", email: "a@amineva.com" };
+const USER_B = { id: "00000000-0000-4000-8000-000000000002", email: "b@amineva.com" };
 
 function signIn(user: { id: string; email: string } | null) {
   currentUser = user;
