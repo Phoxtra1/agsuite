@@ -12,13 +12,13 @@ export const PRODUCT_ROUTES: Record<string, ProductRouteConfig> = {
     defaultPath: '/workspace',
     requiresCountry: false,
   },
-  agstock: {
+  inventra: {
     baseUrl: 'https://stock.amineva.com',
     defaultPath: '/shop',
     requiresCountry: true,
   },
-  agis: {
-    baseUrl: 'https://app.amineva.com',
+  datalens: {
+    baseUrl: 'https://dl.amineva.com',
     defaultPath: '/dashboard',
     requiresCountry: false,
   },
@@ -27,7 +27,7 @@ export const PRODUCT_ROUTES: Record<string, ProductRouteConfig> = {
     defaultPath: '/dashboard',
     requiresCountry: false,
   },
-  aminevaops: {
+  sikasem: {
     baseUrl: 'https://ops.amineva.com',
     defaultPath: '/',
     requiresCountry: false,
@@ -40,12 +40,6 @@ export const PRODUCT_ROUTES: Record<string, ProductRouteConfig> = {
   adesua: {
     baseUrl: 'https://as.amineva.com',
     defaultPath: '/',
-    requiresCountry: false,
-  },
-  // Keep the legacy key for existing product records, but open the public Info Services page.
-  datalens: {
-    baseUrl: '',
-    defaultPath: '/explainer/info-services',
     requiresCountry: false,
   },
   abi: {
