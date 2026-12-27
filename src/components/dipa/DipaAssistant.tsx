@@ -35,9 +35,6 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
-  const audioRef = useRef<AudioBufferSourceNode | null>(null);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const speechRequestRef = useRef(0);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -45,13 +42,9 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
 
   useEffect(() => () => {
     recognitionRef.current?.stop?.();
-    speechRequestRef.current += 1;
-    audioRef.current?.stop();
-    audioRef.current?.disconnect();
-    audioRef.current = null;
-    const audioContext = audioContextRef.current;
-    audioContextRef.current = null;
-    if (audioContext && audioContext.state !== "closed") void audioContext.close();
+    if (typeof window !== "undefined") {
+      window.speechSynthesis?.cancel();
+    }
   }, []);
 
   useEffect(() => {
@@ -153,116 +146,95 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
   };
 
   const speak = async (content: string) => {
-    if (speaking) {
-      stopSpeaking();
-      return;
-    }
-
     const text = cleanAnswer(content);
     if (!text) {
       setVoiceError("There is no response text to play.");
       return;
     }
 
-    const requestId = ++speechRequestRef.current;
+    if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+      setVoiceError("This browser does not support speech playback.");
+      return;
+    }
+
+    window.speechSynthesis.cancel();
     setVoiceError("");
-    setSpeaking(true);
     setVoiceLoading(true);
 
-    let audioContext: AudioContext | null = null;
-
     try {
-      // Unlock audio output directly from the user's Listen click before the
-      // network request, so playback is not blocked by delayed user activation.
-      const AudioContextConstructor = window.AudioContext || (window as any).webkitAudioContext;
-      if (!AudioContextConstructor) {
-        throw new Error("This browser does not support Dipa's audio playback.");
-      }
+      // Some browsers load their installed and online voices asynchronously.
+      // Wait briefly for the voice catalogue instead of choosing from an empty list.
+      const voices = await new Promise<SpeechSynthesisVoice[]>((resolve) => {
+        const synth = window.speechSynthesis;
+        const existing = synth.getVoices();
+        if (existing.length) {
+          resolve(existing);
+          return;
+        }
 
-      audioContext = new AudioContextConstructor();
-      audioContextRef.current = audioContext;
-      await audioContext.resume();
-
-      const { data, error } = await supabase.functions.invoke("dipa-speech", {
-        body: { text },
+        let settled = false;
+        const finish = () => {
+          if (settled) return;
+          settled = true;
+          window.clearTimeout(timeout);
+          synth.removeEventListener("voiceschanged", finish);
+          resolve(synth.getVoices());
+        };
+        const timeout = window.setTimeout(finish, 1800);
+        synth.addEventListener("voiceschanged", finish);
       });
 
-      if (requestId !== speechRequestRef.current) return;
+      const regionalVoice = voices.find((voice) => /^en[-_]GH$/i.test(voice.lang))
+        || voices.find((voice) => /^en[-_]NG$/i.test(voice.lang))
+        || voices.find((voice) => /Ghanaian|Ghana|Nigerian|Nigeria/i.test(voice.name));
 
-      if (error) {
-        let detail = "";
-        const response = (error as any)?.context;
-        if (response instanceof Response) {
-          try {
-            const payload = await response.clone().json();
-            if (typeof payload?.error === "string" && payload.error.trim()) detail = payload.error;
-          } catch { /* Use the safe fallback below. */ }
-        }
-        throw new Error(detail || data?.error || "Dipa's voice service could not be reached. Please try again.");
-      }
+      // If the device does not have a Ghanaian/Nigerian voice, keep playback
+      // available but make the accent limitation explicit to the listener.
+      const fallbackVoice = regionalVoice ? undefined
+        : voices.find((voice) => /^en[-_]ZA$/i.test(voice.lang))
+          || voices.find((voice) => /^en[-_]GB$/i.test(voice.lang))
+          || voices.find((voice) => /^en[-_]US$/i.test(voice.lang))
+          || voices.find((voice) => /^en/i.test(voice.lang));
 
-      if (!data?.ok || typeof data.audio !== "string" || !data.audio) {
-        throw new Error(data?.error || "Dipa did not return an audio response. Please try again.");
-      }
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = regionalVoice?.lang || "en-GH";
+      if (regionalVoice) utterance.voice = regionalVoice;
+      else if (fallbackVoice) utterance.voice = fallbackVoice;
+      utterance.rate = 0.94;
+      utterance.pitch = 1;
 
-      const binary = window.atob(data.audio);
-      const audioBytes = new Uint8Array(binary.length);
-      for (let index = 0; index < binary.length; index += 1) {
-        audioBytes[index] = binary.charCodeAt(index);
-      }
-
-      const audioData = audioBytes.buffer.slice(
-        audioBytes.byteOffset,
-        audioBytes.byteOffset + audioBytes.byteLength,
-      ) as ArrayBuffer;
-      const decodedAudio = await audioContext.decodeAudioData(audioData);
-
-      if (requestId !== speechRequestRef.current) return;
-      if (audioContext.state === "suspended") await audioContext.resume();
-
-      const source = audioContext.createBufferSource();
-      source.buffer = decodedAudio;
-      source.connect(audioContext.destination);
-      audioRef.current = source;
-
-      source.onended = () => {
-        source.disconnect();
-        if (requestId === speechRequestRef.current) {
-          setSpeaking(false);
-          setVoiceLoading(false);
-          audioRef.current = null;
-          if (audioContextRef.current === audioContext) {
-            audioContextRef.current = null;
-            if (audioContext && audioContext.state !== "closed") void audioContext.close();
-          }
-        }
+      utterance.onstart = () => {
+        setVoiceLoading(false);
+        setSpeaking(true);
+      };
+      utterance.onend = () => {
+        setSpeaking(false);
+        setVoiceLoading(false);
+      };
+      utterance.onerror = (event: SpeechSynthesisErrorEvent) => {
+        setSpeaking(false);
+        setVoiceLoading(false);
+        setVoiceError(event.error === "not-allowed"
+          ? "The browser blocked audio playback. Check the site's sound permission and press Listen again."
+          : "The browser could not play this voice. Check your device's speech voices and try again.");
       };
 
-      setVoiceLoading(false);
-      source.start(0);
+      if (!regionalVoice) {
+        setVoiceError("No Ghanaian or Nigerian English voice is installed in this browser. Playing with the closest available English voice.");
+      }
+      window.speechSynthesis.resume();
+      window.speechSynthesis.speak(utterance);
     } catch (error) {
-      if (requestId !== speechRequestRef.current) return;
-      audioRef.current?.stop();
-      audioRef.current?.disconnect();
-      audioRef.current = null;
-      if (audioContextRef.current === audioContext) audioContextRef.current = null;
-      if (audioContext && audioContext.state !== "closed") void audioContext.close();
       setSpeaking(false);
       setVoiceLoading(false);
       setVoiceError(error instanceof Error && error.message
         ? error.message
-        : "Dipa could not generate audio right now. Please try again.");
+        : "Dipa's voice could not start. Please try again.");
     }
   };
 
   const stopSpeaking = () => {
-    speechRequestRef.current += 1;
-    audioRef.current?.stop();
-    audioRef.current?.disconnect();
-    audioRef.current = null;
-    const audioContext = audioContextRef.current;
-    audioContextRef.current = null;
-    if (audioContext && audioContext.state !== "closed") void audioContext.close();
+    window.speechSynthesis?.cancel();
     setSpeaking(false);
     setVoiceLoading(false);
   };
