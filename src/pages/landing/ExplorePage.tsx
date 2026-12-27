@@ -77,13 +77,13 @@ function ProductCard({ product, index, showDescription = true, showGroup = false
         {showGroup && <span className="mt-1.5 inline-flex rounded-full border border-border/80 bg-muted/55 px-2 py-0.5 text-[9px] font-medium tracking-wide text-muted-foreground">{product.group}</span>}
       </div>
       <div className="relative mt-auto pt-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-primary/80">
-        {product.status === "locked" ? "Unavailable" : "Solution"}
+        {product.status === "locked" ? "Unavailable" : product.name === "DIPA" ? "Talk to Dipa" : "Solution"}
       </div>
     </motion.article>
   );
 
   if (onClick) {
-    return <button type="button" onClick={onClick} className="block w-full text-left" aria-label={`Open ${product.name} assistant`}>{content}</button>;
+    return <button type="button" onClick={onClick} className="block w-full text-left" aria-label={product.name === "DIPA" ? "Talk to Dipa" : `Open ${product.name} solution`}>{content}</button>;
   }
   if (product.status === "locked" || product.status === "coming-soon" || !product.href) {
     return <div aria-label={`${product.name} solution`}>{content}</div>;
