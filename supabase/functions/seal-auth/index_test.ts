@@ -72,22 +72,26 @@ Deno.test("incorrect and malformed codes are rejected without a session", async 
   });
 });
 
-Deno.test("supports punctuation and Suite_Access_Code secret name", async () => {
-  const originalMixed = Deno.env.get("Suite_Access_Code");
+Deno.test("uses the uppercase SUITE_ACCESS_CODE secret and supports punctuation", async () => {
   const originalUpper = Deno.env.get("SUITE_ACCESS_CODE");
+  const originalMixed = Deno.env.get("Suite_Access_Code");
+  const originalAlias = Deno.env.get("SEAL_ACCESS_CODE");
   const originalSecret = Deno.env.get("SEAL_SESSION_SECRET");
-  Deno.env.delete("SUITE_ACCESS_CODE");
-  Deno.env.set("Suite_Access_Code", "Suite-Code!2026#");
+  Deno.env.delete("Suite_Access_Code");
+  Deno.env.delete("SEAL_ACCESS_CODE");
+  Deno.env.set("SUITE_ACCESS_CODE", "Suite-Code!2026#");
   Deno.env.set("SEAL_SESSION_SECRET", TEST_SESSION_SECRET);
   try {
     const response = await request({ action: "login", code: "Suite-Code!2026#" });
     assertEquals(response.status, 200);
     assertEquals(typeof (await response.json()).token, "string");
   } finally {
-    if (originalMixed === undefined) Deno.env.delete("Suite_Access_Code");
-    else Deno.env.set("Suite_Access_Code", originalMixed);
     if (originalUpper === undefined) Deno.env.delete("SUITE_ACCESS_CODE");
     else Deno.env.set("SUITE_ACCESS_CODE", originalUpper);
+    if (originalMixed === undefined) Deno.env.delete("Suite_Access_Code");
+    else Deno.env.set("Suite_Access_Code", originalMixed);
+    if (originalAlias === undefined) Deno.env.delete("SEAL_ACCESS_CODE");
+    else Deno.env.set("SEAL_ACCESS_CODE", originalAlias);
     if (originalSecret === undefined) Deno.env.delete("SEAL_SESSION_SECRET");
     else Deno.env.set("SEAL_SESSION_SECRET", originalSecret);
   }
