@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, Send, Mic, MicOff, Volume2, Square, Sparkles, ExternalLink } from "lucide-react";
+import { X, Send, Mic, MicOff, Volume2, Square, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -185,7 +185,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
             <motion.aside
               role="dialog"
               aria-modal="true"
-              aria-label="Dipa AI assistant"
+              aria-label="Dipa interactive dialogue"
               initial={{ x: "100%", opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: "100%", opacity: 0 }}
@@ -227,7 +227,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                         "How can I work with Amineva Global?",
                       ].map((suggestion) => (
                         <button key={suggestion} type="button" onClick={() => void sendMessage(suggestion)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left text-xs leading-5 text-foreground transition hover:border-primary/40 hover:bg-muted/60">
-                          <span>{suggestion}</span><Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
+                          <span>{suggestion}</span>
                         </button>
                       ))}
                     </div>
@@ -272,7 +272,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                     onChange={(event) => setInput(event.target.value)}
                     onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }}
                     rows={1}
-                    placeholder="Ask Dipa anything…"
+                    placeholder="Talk to Dipa…"
                     aria-label="Message Dipa"
                     className="max-h-32 min-h-[42px] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground"
                   />
