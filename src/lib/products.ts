@@ -31,12 +31,16 @@ export function getProductIcon(productId: ProductData["id"] | string) {
     return IconWorkspace;
   }
 
-  if (id.includes("agstock") || id.includes("stock")) {
-    return IconAGStock;
+  if (id === "inventra") {
+    return IconInventra;
   }
 
-  if (id.includes("agis")) {
-    return IconAGIS;
+  if (id === "datalens") {
+    return IconDataLens;
+  }
+
+  if (id === "sikasem") {
+    return IconSikasem;
   }
 
   if (id.includes("agroclimate") || id.includes("agro")) {
