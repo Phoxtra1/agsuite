@@ -5,16 +5,15 @@ import type { ProductData } from "@/types/product";
 
 
 export const DEFAULT_ADMIN_PRODUCTS: ProductData[] = [
-  // Keep the existing database IDs stable; only the product names and current admin URLs are canonicalised here.
-  { id: "agis", name: "DataLens", shortName: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", status: "live", url: "https://dl.amineva.com", adminUrl: "https://dl.amineva.com", order: 1, isPublic: true, isExternal: true },
-  { id: "agstock", name: "Inventra", shortName: "Inventra", description: "Inventory, commerce, sales and operational management infrastructure.", status: "live", url: "https://stock.amineva.com", adminUrl: "https://stock.amineva.com", order: 2, isPublic: true },
-  { id: "aminevaops", name: "Sikasɛm", shortName: "Sikasɛm", description: "Financial operations, monitoring, workflow intelligence and operational oversight.", status: "live", url: "https://ops.amineva.com", adminUrl: "https://ops.amineva.com", order: 3, isPublic: true },
+  { id: "datalens", name: "DataLens", shortName: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", status: "live", url: "https://dl.amineva.com", adminUrl: "https://dl.amineva.com", order: 1, isPublic: true, isExternal: true },
+  { id: "inventra", name: "Inventra", shortName: "Inventra", description: "Inventory, commerce, sales and operational management infrastructure.", status: "live", url: "https://stock.amineva.com", adminUrl: "https://stock.amineva.com", order: 2, isPublic: true },
+  { id: "sikasem", name: "Sikasɛm", shortName: "Sikasɛm", description: "Financial operations, monitoring, workflow intelligence and operational oversight.", status: "live", url: "https://ops.amineva.com", adminUrl: "https://ops.amineva.com", order: 3, isPublic: true },
   { id: "agroclimate", name: "AgroClimate", shortName: "AgroClimate", description: "Agricultural climate intelligence and decision support.", status: "live", url: "https://agro.amineva.com", adminUrl: "https://agro.amineva.com", order: 5, isPublic: true },
   { id: "adesua", name: "Adesua", shortName: "Adesua", description: "Career development and professional pathways platform.", status: "live", url: "https://as.amineva.com", adminUrl: "https://as.amineva.com", order: 6, isPublic: true },
   { id: "admin-info", name: "Info Solution", shortName: "INFO", description: "System Manager", status: "live", adminUrl: "https://info.amineva.com/admin", order: 7, isPublic: true },
 ];
 
-const LOCAL_ADMIN_KEY = "amineva_admin_products_v8";
+const LOCAL_ADMIN_KEY = "amineva_admin_products_v9";
 const deletedKey = "amineva_admin_products_deleted_v2";
 const pendingKey = "amineva_admin_products_pending_v2";
 
@@ -31,51 +30,12 @@ function writeIds(key: string, ids: string[]) {
   try { localStorage.setItem(key, JSON.stringify(ids)); } catch {}
 }
 
-function canonicalizeProductNames(products: ProductData[]): ProductData[] {
-  return products.map((product) => {
-    switch (product.id.toLowerCase()) {
-      case "agis":
-      case "datalens":
-        return {
-          ...product,
-          name: "DataLens",
-          shortName: "DataLens",
-          description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.",
-          url: "https://dl.amineva.com",
-          adminUrl: "https://dl.amineva.com",
-          isExternal: true,
-        };
-      case "agstock":
-      case "inventra":
-        return {
-          ...product,
-          name: "Inventra",
-          shortName: "Inventra",
-          description: "Inventory, commerce, sales and operational management infrastructure.",
-          url: "https://stock.amineva.com",
-          adminUrl: "https://stock.amineva.com",
-        };
-      case "aminevaops":
-      case "sikasem":
-        return {
-          ...product,
-          name: "Sikasɛm",
-          shortName: "Sikasɛm",
-          description: "Financial operations, monitoring, workflow intelligence and operational oversight.",
-          url: "https://ops.amineva.com",
-          adminUrl: "https://ops.amineva.com",
-        };
-      default:
-        return product;
-    }
-  });
-}
 
 function readLocal(): ProductData[] {
   try {
     const raw = localStorage.getItem(LOCAL_ADMIN_KEY);
     const parsed = raw ? JSON.parse(raw) : DEFAULT_ADMIN_PRODUCTS;
-    return canonicalizeProductNames(Array.isArray(parsed) ? parsed : DEFAULT_ADMIN_PRODUCTS);
+    return Array.isArray(parsed) ? parsed : DEFAULT_ADMIN_PRODUCTS;
   } catch {
     return DEFAULT_ADMIN_PRODUCTS;
   }
@@ -140,10 +100,7 @@ export async function fetchAdminProducts(): Promise<ProductData[]> {
   if (error || !data) return readLocal();
   const result = data.map((doc) => {
     const product = docToProduct(doc);
-    // Keep the Data Lens card pointed at its current external application.
-    return product.id === "datalens"
-      ? { ...product, name: "DataLens", shortName: "DataLens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", url: "https://dl.amineva.com", adminUrl: "https://dl.amineva.com", isExternal: true }
-      : product;
+    return product;
   });
   writeLocal(result);
   return result;
