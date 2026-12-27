@@ -31,11 +31,51 @@ function writeIds(key: string, ids: string[]) {
   try { localStorage.setItem(key, JSON.stringify(ids)); } catch {}
 }
 
+function canonicalizeProductNames(products: ProductData[]): ProductData[] {
+  return products.map((product) => {
+    switch (product.id.toLowerCase()) {
+      case "agis":
+      case "datalens":
+        return {
+          ...product,
+          name: "DataLens",
+          shortName: "DataLens",
+          description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.",
+          url: "https://dl.amineva.com",
+          adminUrl: "https://dl.amineva.com",
+          isExternal: true,
+        };
+      case "agstock":
+      case "inventra":
+        return {
+          ...product,
+          name: "Inventra",
+          shortName: "Inventra",
+          description: "Inventory, commerce, sales and operational management infrastructure.",
+          url: "https://stock.amineva.com",
+          adminUrl: "https://stock.amineva.com",
+        };
+      case "aminevaops":
+      case "sikasem":
+        return {
+          ...product,
+          name: "Sikasɛm",
+          shortName: "Sikasɛm",
+          description: "Financial operations, monitoring, workflow intelligence and operational oversight.",
+          url: "https://ops.amineva.com",
+          adminUrl: "https://ops.amineva.com",
+        };
+      default:
+        return product;
+    }
+  });
+}
+
 function readLocal(): ProductData[] {
   try {
     const raw = localStorage.getItem(LOCAL_ADMIN_KEY);
     const parsed = raw ? JSON.parse(raw) : DEFAULT_ADMIN_PRODUCTS;
-    return Array.isArray(parsed) ? parsed : DEFAULT_ADMIN_PRODUCTS;
+    return canonicalizeProductNames(Array.isArray(parsed) ? parsed : DEFAULT_ADMIN_PRODUCTS);
   } catch {
     return DEFAULT_ADMIN_PRODUCTS;
   }
