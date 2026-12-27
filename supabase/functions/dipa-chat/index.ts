@@ -198,7 +198,27 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     if (!response.ok) {
       const detail = await response.text();
-      console.error("[dipa-chat] Gemini provider error:", response.status, detail.slice(0, 250));
+      let providerMessage = "";
+      let providerStatus = "";
+      try {
+        const payload = JSON.parse(detail);
+        providerMessage = String(payload?.error?.message || "");
+        providerStatus = String(payload?.error?.status || "");
+      } catch {
+        providerMessage = detail.slice(0, 250);
+      }
+
+      // Google reports exhausted quota/rate limits as RESOURCE_EXHAUSTED (429).
+      // Surface a clear operational message instead of presenting this as a
+      // generic connection error. Never return Google's raw diagnostic payload.
+      if (response.status === 429 || providerStatus === "RESOURCE_EXHAUSTED") {
+        console.error("[dipa-chat] Gemini quota/rate limit reached:", providerStatus || response.status);
+        return respond({
+          error: "Dipa has reached the current usage limit for its AI service. Please try again later. If this continues, contact Amineva support."
+        }, 429);
+      }
+
+      console.error("[dipa-chat] Gemini provider error:", response.status, providerStatus, providerMessage.slice(0, 220));
       return respond({ error: "Dipa could not complete that response just now. Please try again." }, 502);
     }
 
