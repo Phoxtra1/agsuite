@@ -27,8 +27,8 @@ export function IconAGHub({ className }: ProductIconProps) {
   );
 }
 
-// AG App - Document/Workspace symbol for client portal
-export function IconAGIS({ className }: ProductIconProps) {
+// DataLens - Document and intelligence symbol
+export function IconDataLens({ className }: ProductIconProps) {
   return (
     <svg
       viewBox="0 0 64 64"
@@ -54,8 +54,8 @@ export function IconAGIS({ className }: ProductIconProps) {
   );
 }
 
-// AG Ops - Grid/Blocks symbol for business operations
-export function IconAminevaOps({ className }: ProductIconProps) {
+// Sikasɛm - Grid/Blocks symbol for financial operations
+export function IconSikasem({ className }: ProductIconProps) {
   return (
     <svg
       viewBox="0 0 64 64"
@@ -82,8 +82,8 @@ export function IconAminevaOps({ className }: ProductIconProps) {
   );
 }
 
-// AG Stock - Boxes/Inventory symbol for stock management
-export function IconAGStock({ className }: ProductIconProps) {
+// Inventra - Boxes/Inventory symbol for stock management
+export function IconInventra({ className }: ProductIconProps) {
   return (
     <svg
       viewBox="0 0 64 64"
