@@ -29,11 +29,15 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [voiceLoading, setVoiceLoading] = useState(false);
   const [voiceError, setVoiceError] = useState("");
   const [footerBottom, setFooterBottom] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+  const speechRequestRef = useRef(0);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -41,7 +45,13 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
 
   useEffect(() => () => {
     recognitionRef.current?.stop?.();
-    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    speechRequestRef.current += 1;
+    audioRef.current?.pause();
+    audioRef.current = null;
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
   }, []);
 
   useEffect(() => {
@@ -142,31 +152,111 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
     }
   };
 
-  const speak = (content: string) => {
-    if (!("speechSynthesis" in window)) {
-      setVoiceError("Audio playback is not available in this browser.");
+  const speak = async (content: string) => {
+    if (speaking) {
+      stopSpeaking();
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(cleanAnswer(content));
-    const voices = window.speechSynthesis.getVoices();
-    const preferred = voices.find((voice) => /en[-_]GH/i.test(voice.lang))
-      || voices.find((voice) => /en[-_]NG/i.test(voice.lang))
-      || voices.find((voice) => /en[-_]GB/i.test(voice.lang))
-      || voices.find((voice) => /^en/i.test(voice.lang));
-    if (preferred) utterance.voice = preferred;
-    utterance.lang = preferred?.lang || "en-GB";
-    utterance.rate = 0.94;
-    utterance.pitch = 1;
-    utterance.onstart = () => setSpeaking(true);
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => setSpeaking(false);
-    window.speechSynthesis.speak(utterance);
+
+    const text = cleanAnswer(content);
+    if (!text) {
+      setVoiceError("There is no response text to play.");
+      return;
+    }
+
+    const requestId = ++speechRequestRef.current;
+    setVoiceError("");
+    setSpeaking(true);
+    setVoiceLoading(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke("dipa-speech", {
+        body: { text },
+      });
+
+      if (requestId !== speechRequestRef.current) return;
+
+      if (error) {
+        let detail = "";
+        const response = (error as any)?.context;
+        if (response instanceof Response) {
+          try {
+            const payload = await response.clone().json();
+            if (typeof payload?.error === "string" && payload.error.trim()) detail = payload.error;
+          } catch { /* Use the safe fallback below. */ }
+        }
+        throw new Error(detail || data?.error || "Dipa's voice service could not be reached. Please try again.");
+      }
+
+      if (!data?.ok || typeof data.audio !== "string" || !data.audio) {
+        throw new Error(data?.error || "Dipa did not return an audio response. Please try again.");
+      }
+
+      const binary = window.atob(data.audio);
+      const audioBytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index += 1) {
+        audioBytes[index] = binary.charCodeAt(index);
+      }
+
+      const audioBlob = new Blob([audioBytes], { type: data.mimeType || "audio/wav" });
+      const objectUrl = URL.createObjectURL(audioBlob);
+      const audio = new Audio(objectUrl);
+      audio.preload = "auto";
+      audioRef.current = audio;
+      audioUrlRef.current = objectUrl;
+
+      const releaseAudio = () => {
+        if (audioUrlRef.current === objectUrl) {
+          URL.revokeObjectURL(objectUrl);
+          audioUrlRef.current = null;
+          audioRef.current = null;
+        }
+      };
+
+      audio.onended = () => {
+        if (speechRequestRef.current === requestId) {
+          setSpeaking(false);
+          setVoiceLoading(false);
+        }
+        releaseAudio();
+      };
+      audio.onerror = () => {
+        if (speechRequestRef.current === requestId) {
+          setSpeaking(false);
+          setVoiceLoading(false);
+          setVoiceError("Audio playback failed in this browser. Check the device volume and try again.");
+        }
+        releaseAudio();
+      };
+
+      setVoiceLoading(false);
+      await audio.play();
+    } catch (error) {
+      if (requestId !== speechRequestRef.current) return;
+      audioRef.current?.pause();
+      audioRef.current = null;
+      if (audioUrlRef.current) {
+        URL.revokeObjectURL(audioUrlRef.current);
+        audioUrlRef.current = null;
+      }
+      setSpeaking(false);
+      setVoiceLoading(false);
+      setVoiceError(error instanceof Error && error.message
+        ? error.message
+        : "Dipa could not generate audio right now. Please try again.");
+    }
   };
 
   const stopSpeaking = () => {
-    window.speechSynthesis?.cancel();
+    speechRequestRef.current += 1;
+    audioRef.current?.pause();
+    audioRef.current = null;
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
     setSpeaking(false);
+    setVoiceLoading(false);
   };
 
   return (
@@ -242,7 +332,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                       {message.role === "assistant" && (
                         <div className="mt-3 flex flex-wrap items-center gap-2">
                           <button type="button" onClick={() => speaking ? stopSpeaking() : speak(message.content)} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground">
-                            {speaking ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}{speaking ? "Stop audio" : "Listen"}
+                            {speaking ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}{voiceLoading ? "Preparing audio…" : speaking ? "Stop audio" : "Listen"}
                           </button>
                           {message.sources?.map((source, sourceIndex) => (
                             <a key={sourceIndex} href={source.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[10px] text-muted-foreground hover:text-foreground">
