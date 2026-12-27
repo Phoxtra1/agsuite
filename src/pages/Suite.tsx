@@ -47,14 +47,30 @@ export default function Suite() {
     try {
       const targetOrigin = new URL(viewportUrl, window.location.origin).origin;
       const allowedAgbiOrigin = String(import.meta.env.VITE_AGBI_ADMIN_ORIGIN || "").replace(/\/$/, "");
-      const allowedInventraOrigin = "https://stock.amineva.com";
       const appKey = targetApp.toLowerCase();
 
-      if (targetOrigin === allowedAgbiOrigin && allowedAgbiOrigin) return targetOrigin;
-      if (["agstock", "inventra"].includes(appKey) && targetOrigin === allowedInventraOrigin) {
+      // Product IDs remain stable database keys; these origins represent the
+      // current product names and admin domains:
+      // DataLens (legacy key: agis), Inventra (legacy key: agstock),
+      // Sikasɛm (legacy key: aminevaops).
+      const allowedOriginsByApp: Record<string, string> = {
+        agis: "https://dl.amineva.com",
+        datalens: "https://dl.amineva.com",
+        agstock: "https://stock.amineva.com",
+        inventra: "https://stock.amineva.com",
+        aminevaops: "https://ops.amineva.com",
+        sikasem: "https://ops.amineva.com",
+        agroclimate: "https://agro.amineva.com",
+        adesua: "https://as.amineva.com",
+        info: "https://info.amineva.com",
+        "admin-info": "https://info.amineva.com",
+      };
+
+      if (["agbi", "abi"].includes(appKey) && allowedAgbiOrigin && targetOrigin === allowedAgbiOrigin) {
         return targetOrigin;
       }
-      return null;
+
+      return allowedOriginsByApp[appKey] === targetOrigin ? targetOrigin : null;
     } catch {
       return null;
     }
