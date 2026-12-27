@@ -45,6 +45,7 @@ async function getDipaVoice(apiKey: string): Promise<string> {
   voiceCreation = (async () => {
     const listUrl = new URL("https://generativelanguage.googleapis.com/v1beta/voices");
     listUrl.searchParams.set("type", "prompted");
+    listUrl.searchParams.set("search", VOICE_DISPLAY_NAME);
     listUrl.searchParams.set("page_size", "100");
 
     const listResponse = await fetch(listUrl, {
@@ -82,12 +83,7 @@ async function getDipaVoice(apiKey: string): Promise<string> {
           model: TTS_MODEL,
           type: "prompted",
           display_name: VOICE_DISPLAY_NAME,
-          language_code: "en-GH",
-          region_code: "GH",
-          accent: "Ghanaian English",
-          persona: "Warm, professional conversational assistant",
-          context: "Interactive conversation",
-          description: "Warm, articulate, clear and composed English voice with a natural West African character.",
+          language_code: "en",
           prompted: { input: VOICE_DESCRIPTION },
         },
       }),
