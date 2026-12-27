@@ -1,9 +1,9 @@
 // src/lib/products.ts
 import type { ProductData, Product } from "@/types/product";
 import {
-  IconAGIS,
-  IconAminevaOps,
-  IconAGStock,
+  IconDataLens,
+  IconSikasem,
+  IconInventra,
   IconAmniva,
   IconPhoxtra,
   IconAgroClimate,
