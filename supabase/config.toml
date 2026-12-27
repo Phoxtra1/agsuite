@@ -15,6 +15,3 @@ verify_jwt = true
 
 [functions.dipa-chat]
 verify_jwt = false
-
-[functions.dipa-speech]
-verify_jwt = false
