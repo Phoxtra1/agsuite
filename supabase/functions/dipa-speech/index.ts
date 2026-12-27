@@ -30,100 +30,14 @@ function allowRequest(ip: string): boolean {
 }
 
 const TTS_MODEL = "gemini-3.8-flash-tts";
-const VOICE_DISPLAY_NAME = "Dipa West African English";
-const VOICE_DESCRIPTION =
-  "A warm, clear, confident adult English-speaking voice with a natural Ghanaian English accent from West Africa. " +
-  "Use authentic Ghanaian English pronunciation, intonation, vowel quality, and conversational cadence. " +
-  "Sound polished, approachable, intelligent, and calm, like a knowledgeable professional speaking naturally in Ghana. " +
-  "Avoid exaggerated or caricatured features, and do not sound British or American.";
+const TTS_URL = `https://generativelanguage.googleapis.com/v1beta/models/${TTS_MODEL}:generateContent`;
+const SPEECH_STYLE =
+  "Use natural, fluent Ghanaian English, representing a clear and authentic West African English accent. " +
+  "Use Ghanaian English pronunciation, intonation, vowel quality and conversational cadence. " +
+  "Sound warm, composed, intelligent and professional, with a measured, comfortable pace. " +
+  "Keep the accent natural and respectful, never exaggerated or caricatured. " +
+  "Do not use a British or American accent.";
 
-let cachedVoiceId: string | null = null;
-let voiceCreation: Promise<string> | null = null;
-
-async function getDipaVoice(apiKey: string): Promise<string> {
-  if (cachedVoiceId) return cachedVoiceId;
-  if (voiceCreation) return await voiceCreation;
-
-  voiceCreation = (async () => {
-    const listResponse = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/voices",
-      { headers: { "x-goog-api-key": apiKey }, signal: AbortSignal.timeout(15_000) },
-    );
-
-    if (listResponse.ok) {
-      const listed = await listResponse.json();
-      const existing = Array.isArray(listed.voices)
-        ? listed.voices.find((voice: any) => voice?.display_name === VOICE_DISPLAY_NAME && typeof voice.id === "string")
-        : null;
-      if (existing?.id) {
-        cachedVoiceId = existing.id;
-        return existing.id;
-      }
-    } else {
-      const detail = await listResponse.text();
-      console.error("[dipa-speech] Could not list stored voices:", listResponse.status, detail.slice(0, 240));
-      throw new Error("Dipa could not load her saved voice profile.");
-    }
-
-    const createResponse = await fetch("https://generativelanguage.googleapis.com/v1beta/voices", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        store: true,
-        voice: {
-          model: TTS_MODEL,
-          type: "prompted",
-          display_name: VOICE_DISPLAY_NAME,
-          language_code: "en-GH",
-          region_code: "GH",
-          accent: "Ghanaian English",
-          persona: "Warm, professional conversational assistant",
-          context: "Interactive conversation",
-          description: "Warm, clear, confident, measured professional English with a natural Ghanaian West African sound.",
-          prompted: { input: VOICE_DESCRIPTION },
-        },
-      }),
-      signal: AbortSignal.timeout(55_000),
-    });
-
-    if (!createResponse.ok) {
-      const detail = await createResponse.text();
-      let providerMessage = "";
-      try {
-        providerMessage = String(JSON.parse(detail)?.error?.message || "");
-      } catch {
-        providerMessage = detail.slice(0, 240);
-      }
-      console.error("[dipa-speech] West African voice creation failed:", JSON.stringify({
-        httpStatus: createResponse.status,
-        providerMessage: providerMessage.slice(0, 240),
-      }));
-      throw new Error("Dipa's West African voice could not be prepared. Please try again shortly.");
-    }
-
-    const created = await createResponse.json();
-    if (typeof created.id !== "string" || !created.id.startsWith("voice_")) {
-      console.error("[dipa-speech] Voice creation returned no persistent voice ID.");
-      throw new Error("Dipa's voice profile could not be saved.");
-    }
-
-    cachedVoiceId = created.id;
-    console.info("[dipa-speech] Created persistent West African English voice profile.");
-    return created.id;
-  })();
-
-  try {
-    return await voiceCreation;
-  } finally {
-    voiceCreation = null;
-  }
-}
-
-const VOICE_STYLE =
-  "Speak naturally, clearly, warmly and professionally. Use a calm, conversational delivery at a measured pace.";
 Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") {
@@ -154,7 +68,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     return respond({ ok: false, error: "This response is too long to play as audio." }, 413);
   }
 
-  // Use the existing Dipa Gemini credential. No additional API secret is required.
+  // Reuse Dipa's existing Gemini secret; no additional credential is required.
   const apiKey = Deno.env.get("GEMINI_API_KEY")?.trim();
   if (!apiKey) {
     console.error("[dipa-speech] GEMINI_API_KEY is not configured.");
@@ -162,29 +76,28 @@ Deno.serve(async (request: Request): Promise<Response> => {
   }
 
   try {
-    const voiceId = await getDipaVoice(apiKey);
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+    const response = await fetch(TTS_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey,
       },
       body: JSON.stringify({
-        model: TTS_MODEL,
-        input: [{
-          type: "user_input",
-          content: [{
-            type: "text",
+        contents: [{
+          role: "user",
+          parts: [{
             text,
-            annotations: [{
-              type: "speech_metadata",
-              style: VOICE_STYLE,
-            }],
+            speechMetadata: { style: SPEECH_STYLE },
           }],
         }],
-        response_format: { type: "audio", mime_type: "audio/wav" },
-        generation_config: {
-          speech_config: [{ voice: voiceId }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: "Kore" },
+            },
+            languageCode: "en",
+          },
         },
       }),
       signal: AbortSignal.timeout(55_000),
@@ -193,49 +106,45 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (!response.ok) {
       const detail = await response.text();
       let providerMessage = "";
+      let providerStatus = "";
       try {
-        providerMessage = String(JSON.parse(detail)?.error?.message || "");
+        const payload = JSON.parse(detail);
+        providerMessage = String(payload?.error?.message || "");
+        providerStatus = String(payload?.error?.status || "");
       } catch {
-        providerMessage = detail.slice(0, 200);
+        providerMessage = detail.slice(0, 240);
       }
       console.error("[dipa-speech] Gemini TTS request rejected:", JSON.stringify({
         httpStatus: response.status,
+        providerStatus,
         providerMessage: providerMessage.slice(0, 240),
       }));
 
-      if (response.status === 429) {
+      if (response.status === 429 || providerStatus === "RESOURCE_EXHAUSTED") {
         return respond({ ok: false, error: "Dipa's voice service is temporarily rate-limited. Please try again shortly." }, 429);
       }
       if (response.status === 401 || response.status === 403) {
         return respond({ ok: false, error: "Dipa's voice service could not access its speech model. Please contact Amineva support." }, 502);
       }
       if (response.status === 404) {
-        return respond({ ok: false, error: "Dipa's speech model is not available to the connected Google project." }, 502);
+        return respond({ ok: false, error: "Dipa's configured speech model is not available to the connected Google project." }, 502);
       }
       return respond({ ok: false, error: "Dipa could not generate audio for that response. Please try again." }, 502);
     }
 
     const result = await response.json();
-    const audioBlock = Array.isArray(result.steps)
-      ? result.steps
-        .flatMap((step: any) => Array.isArray(step?.content) ? step.content : [])
-        .reverse()
-        .find((part: any) => part?.type === "audio" && typeof part.data === "string")
-      : null;
-    const audioBase64 = audioBlock?.data
-      || result.output_audio?.data
-      || result.audio?.data;
+    const audioPart = result?.candidates?.[0]?.content?.parts?.find(
+      (part: any) => typeof part?.inlineData?.data === "string" && String(part?.inlineData?.mimeType || "").startsWith("audio/"),
+    );
+    const audioBase64 = audioPart?.inlineData?.data;
+    const mimeType = audioPart?.inlineData?.mimeType || "audio/wav";
 
     if (typeof audioBase64 !== "string" || !audioBase64.length) {
-      console.error("[dipa-speech] Gemini TTS returned no audio payload.");
+      console.error("[dipa-speech] Gemini TTS returned no audio data.");
       return respond({ ok: false, error: "Dipa's voice service returned an empty audio response. Please try again." }, 502);
     }
 
-    return respond({
-      ok: true,
-      audio: audioBase64,
-      mimeType: audioBlock?.mime_type || audioBlock?.mimeType || "audio/wav",
-    });
+    return respond({ ok: true, audio: audioBase64, mimeType });
   } catch (error) {
     console.error("[dipa-speech] Speech generation failed:", error);
     return respond({ ok: false, error: "Dipa is having difficulty generating audio right now. Please try again shortly." }, 502);
