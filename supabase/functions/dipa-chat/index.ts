@@ -12,6 +12,8 @@ const respond = (body: unknown, status = 200) =>
 
 function getGeminiKey(): { key: string; source: string } | null {
   const preferredNames = [
+    // Explicit Dipa override takes precedence over any legacy Google/Gemini secret.
+    "DIPA_GEMINI_API_KEY",
     "GEMINI_API_KEY",
     "GOOGLE_GEMINI_API_KEY",
     "GOOGLE_API_KEY",
@@ -31,7 +33,7 @@ function getGeminiKey(): { key: string; source: string } | null {
   // Only the variable name is recorded; secret values are never logged or returned.
   const envNames = Object.keys(Deno.env.toObject());
   const candidates = envNames
-    .filter((name) => /(?:GEMINI|GOOGLE)/i.test(name) && /(?:API|GENAI|AI_STUDIO)/i.test(name) && /(?:KEY|TOKEN)/i.test(name))
+    .filter((name) => /(?:DIPA|GEMINI|GOOGLE)/i.test(name) && /(?:API|GENAI|AI_STUDIO)/i.test(name) && /(?:KEY|TOKEN)/i.test(name))
     .sort();
 
   for (const name of candidates) {
@@ -141,8 +143,38 @@ Deno.serve(async (request: Request): Promise<Response> => {
       });
 
       if (!check.ok) {
-        console.error("[dipa-chat] Gemini health check failed with status:", check.status);
-        return respond({ ok: false, service: "dipa-chat", stage: "provider", status: "gemini_request_rejected", providerStatus: check.status }, 502);
+        const detail = await check.text();
+        let providerStatus = "";
+        let providerMessage = "";
+        try {
+          const payload = JSON.parse(detail);
+          providerStatus = String(payload?.error?.status || "");
+          providerMessage = String(payload?.error?.message || "");
+        } catch {
+          providerMessage = detail.slice(0, 200);
+        }
+        console.error("[dipa-chat] Health check rejected:", JSON.stringify({
+          httpStatus: check.status,
+          providerStatus,
+          keySource: configuredKey.source,
+          providerMessage: providerMessage.slice(0, 300),
+        }));
+        const status = check.status === 429 || providerStatus === "RESOURCE_EXHAUSTED"
+          ? "quota_or_project_limit"
+          : check.status === 401 || check.status === 403
+            ? "key_or_project_access_denied"
+            : check.status === 404
+              ? "model_not_available"
+              : "provider_rejected_request";
+        return respond({
+          ok: false,
+          service: "dipa-chat",
+          stage: "provider",
+          status,
+          providerStatus: check.status,
+          keySource: configuredKey.source,
+          model: GEMINI_MODEL,
+        }, 502);
       }
 
       const result = await check.json();
@@ -154,7 +186,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         return respond({ ok: false, service: "dipa-chat", stage: "model", status: "empty_provider_response" }, 502);
       }
 
-      return respond({ ok: true, service: "dipa-chat", status: "ready", model: GEMINI_MODEL });
+      return respond({ ok: true, service: "dipa-chat", status: "ready", model: GEMINI_MODEL, keySource: configuredKey.source });
     } catch (error) {
       console.error("[dipa-chat] Gemini health check could not reach the provider:", error);
       return respond({ ok: false, service: "dipa-chat", stage: "network", status: "provider_unreachable" }, 502);
@@ -221,7 +253,18 @@ Deno.serve(async (request: Request): Promise<Response> => {
         }, 429);
       }
 
-      console.error("[dipa-chat] Gemini provider error:", response.status, providerStatus, providerMessage.slice(0, 220));
+      console.error("[dipa-chat] Gemini provider error:", JSON.stringify({
+        httpStatus: response.status,
+        providerStatus,
+        keySource: configuredKey.source,
+        providerMessage: providerMessage.slice(0, 300),
+      }));
+      if (response.status === 401 || response.status === 403) {
+        return respond({ error: "Dipa's AI connection needs its API key or project access checked. Please contact Amineva support." }, 502);
+      }
+      if (response.status === 404) {
+        return respond({ error: "Dipa's configured AI model is not available to the connected Google project. Please contact Amineva support." }, 502);
+      }
       return respond({ error: "Dipa could not complete that response just now. Please try again." }, 502);
     }
 
