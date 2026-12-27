@@ -103,13 +103,60 @@ Use Ghana-aware and West African context when relevant, without forcing it into 
 If the user asks to hear an answer, the interface will provide speech playback; write in a natural spoken style. Do not claim to have generated audio.
 `.trim();
 
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
+const GEMINI_GENERATE_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
 Deno.serve(async (request: Request): Promise<Response> => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-  if (request.method !== "POST") return respond({ error: "This request could not be completed." }, 405);
+
+  const healthCheck = request.method === "GET" && new URL(request.url).searchParams.get("health") === "1";
+  if (request.method !== "POST" && !healthCheck) {
+    return respond({ error: "This request could not be completed." }, 405);
+  }
 
   const forwarded = request.headers.get("x-forwarded-for") || "";
   const ip = forwarded.split(",")[0].trim() || request.headers.get("cf-connecting-ip") || "anonymous";
   if (!allowRequest(ip)) return respond({ error: "You've sent several questions in a short period. Please wait a moment and try again." }, 429);
+
+  // A lightweight diagnostic endpoint verifies both secret availability and
+  // actual Gemini API connectivity without returning credentials or prompts.
+  if (healthCheck) {
+    const configuredKey = getGeminiKey();
+    if (!configuredKey) {
+      return respond({ ok: false, service: "dipa-chat", stage: "configuration", status: "missing_gemini_api_key" }, 503);
+    }
+
+    try {
+      const check = await fetch(GEMINI_GENERATE_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": configuredKey.key },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: "Reply with exactly: OK" }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 8 },
+        }),
+        signal: AbortSignal.timeout(12_000),
+      });
+
+      if (!check.ok) {
+        console.error("[dipa-chat] Gemini health check failed with status:", check.status);
+        return respond({ ok: false, service: "dipa-chat", stage: "provider", status: "gemini_request_rejected", providerStatus: check.status }, 502);
+      }
+
+      const result = await check.json();
+      const reply = (result.candidates?.[0]?.content?.parts || [])
+        .map((part: { text?: string }) => part.text || "")
+        .join("")
+        .trim();
+      if (!reply) {
+        return respond({ ok: false, service: "dipa-chat", stage: "model", status: "empty_provider_response" }, 502);
+      }
+
+      return respond({ ok: true, service: "dipa-chat", status: "ready", model: GEMINI_MODEL });
+    } catch (error) {
+      console.error("[dipa-chat] Gemini health check could not reach the provider:", error);
+      return respond({ ok: false, service: "dipa-chat", stage: "network", status: "provider_unreachable" }, 502);
+    }
+  }
 
   let body: Record<string, unknown>;
   try {
@@ -137,7 +184,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
   console.info("[dipa-chat] Gemini key resolved from environment variable:", configuredKey.source);
 
   try {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+    const response = await fetch(GEMINI_GENERATE_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
       body: JSON.stringify({
