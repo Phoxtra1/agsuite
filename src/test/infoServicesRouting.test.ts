@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getProductRedirectUrl } from "@/lib/productRouting";
 
-describe("Info Services product routing", () => {
-  it("opens the internal Info Services page for legacy product records", () => {
-    expect(getProductRedirectUrl("datalens")).toBe("/explainer/info-services");
+describe("DataLens product routing", () => {
+  it("opens the current DataLens application using its canonical product ID", () => {
+    expect(getProductRedirectUrl("datalens")).toBe("https://dl.amineva.com/dashboard");
   });
 });
