@@ -19,10 +19,10 @@ type Product = {
 
 const products: Product[] = [
   { name: "Amineva Workspace", description: "Productivity tools.", group: "Productivity", icon: Sparkles, status: "live", href: "/workspace" },
-  { name: "Data Lens", description: "Cybersecurity auditing, monitoring and security intelligence for authorised digital systems.", group: "Cybersecurity", image: "/datalens.png", status: "locked", href: "https://dl.amineva.com", external: true },
-  { name: "Career & Education", description: "Explore pathways, learning and opportunity.", group: "People", image: "/adesua.png", status: "locked", href: "/explore/career-education" },
+  { name: "DataLens", description: "Data cybersecurity monitoring platform.", group: "Cybersecurity", image: "/datalens.png", status: "locked", href: "https://dl.amineva.com", external: true },
+  { name: "Adesua", description: "Learning and practical education.", group: "People", image: "/adesua.png", status: "live", href: "https://as.amineva.com", external: true },
+  { name: "Info Solution", description: "Discover information. Access professional services.", group: "Information", icon: Compass, status: "live", href: "https://info.amineva.com", external: true },
   { name: "AgroClimate", description: "Agriculture and climate intelligence.", group: "Agriculture", image: "/agroclimate.png", status: "locked", href: "https://agro.amineva.com", external: true },
-  { name: "Info Solutions", description: "Discover information. Access professional services.", group: "Information", icon: Compass, status: "live", href: "https://info.amineva.com", external: true },
   { name: "Sikasem", description: "Financial operations and management.", group: "Finance", image: "/sikasem.png", status: "locked", href: "https://ops.amineva.com", external: true },
   { name: "Inventra", description: "Inventory and sales management.", group: "Business", image: "/inventra.png", status: "locked", href: "https://stock.amineva.com", external: true },
   { name: "DIPA", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "live" },
@@ -30,7 +30,7 @@ const products: Product[] = [
 
 const careerOptions: Product[] = [
   { name: "Amineva Impact", description: "Career Development & Exploration Programme.", group: "Impact", icon: Sparkles, status: "locked", href: "https://www.amineva.com/Impact", external: true },
-  { name: "Adesua", description: "Learning and practical education.", group: "Education", image: "/adesua.png", status: "locked", href: "https://as.amineva.com", external: true },
+  { name: "Adesua", description: "Learning and practical education.", group: "Education", image: "/adesua.png", status: "live", href: "https://as.amineva.com", external: true },
 ];
 
 const filters = ["All", "Business", "People", "Intelligence", "Agriculture", "Finance", "Information", "Cloud & IT Infrastructure Management", "Cybersecurity", "Productivity"];
