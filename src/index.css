@@ -303,7 +303,22 @@
   min-width: 4rem;
 }
 .doc-canvas .ProseMirror th { background: #f3f4f6; font-weight: 600; text-align: left; }
-.doc-canvas .ProseMirror img { max-width: 100%; height: auto; border-radius: 8px; }
+.doc-canvas .ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-drag: element;
+}
+.doc-canvas .ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid hsl(var(--accent));
+  outline-offset: 3px;
+  cursor: grabbing;
+}
+.doc-canvas .ProseMirror img:active {
+  cursor: grabbing;
+}
 .doc-canvas .ProseMirror a { color: hsl(var(--accent)); text-decoration: underline; }
 .doc-canvas .ProseMirror p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);

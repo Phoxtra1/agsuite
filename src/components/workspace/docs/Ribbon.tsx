@@ -8,7 +8,7 @@ import {
   Heading1, Heading2, Heading3, Scissors, Copy, Clipboard, Undo, Redo,
   Table as TableIcon, FileImage, Smile, Square, ZoomIn, ZoomOut,
   Eye, BookOpen, FileText, Hash, RotateCcw, Languages, MessageSquare,
-  ListChecks, FilePlus2, Indent, Outdent, CheckCircle, Paintbrush,
+  ListChecks, FilePlus2, Indent, Outdent, CheckCircle, Paintbrush, Crop,
   Superscript as SuperscriptIcon, Subscript as SubscriptIcon, CaseSensitive,
   Search, FileSignature, Bookmark as BookmarkIcon,
   Sigma, Box, FileUp, Layers, Columns as ColumnsIcon,
@@ -625,7 +625,25 @@ function InsertTab({ editor, onAction }: { editor: Editor; onAction: (a: string,
           e.target.value = "";
         }} />
         <Btn icon={Upload} title="Upload image from device" onClick={() => fileRef.current?.click()} />
-        <Btn icon={ImgIcon} title="Image positioning / wrapping" onClick={() => onAction("image:position")} />
+        <DropBtn label="Image tools" icon={ImgIcon} width="w-60">
+          {(close) => (
+            <>
+              <MenuItem icon={Crop} label="Edit & crop selected image…" onClick={() => {
+                onAction("image:position");
+                close();
+              }} />
+              <MenuItem icon={Stamp} label="Use selected image as watermark" onClick={() => {
+                onAction("image:watermark");
+                close();
+              }} />
+              <div className="border-t border-border my-1" />
+              <MenuItem danger label="Remove selected image" onClick={() => {
+                onAction("image:remove");
+                close();
+              }} />
+            </>
+          )}
+        </DropBtn>
         <Btn icon={FileImage} title="Image from URL" onClick={() => {
           const url = window.prompt("Image URL");
           if (url) editor.chain().focus().setImage({ src: url }).run();

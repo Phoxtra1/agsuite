@@ -177,17 +177,56 @@ export default function DocsEditor() {
       toast({ title: "Dipa Legal Panel Activated", description: "Analyzing document legal structure and precedents." });
       return;
     }
-    if (action === "image:position") {
-      const { selection } = editor.state;
-      const isImage = selection && (selection as any).node && (selection as any).node.type.name === "image";
+    if (action === "image:position" || action === "image:watermark" || action === "image:remove") {
+      const selection = editor.state.selection;
+      const selectedNode = (selection as any).node;
+      const isImage = selectedNode?.type?.name === "image";
       if (!isImage) {
         toast({
           title: "No image selected",
-          description: "Click on an image in the document first to format and edit it.",
+          description: "Click the image in the document to select it, then open Image tools.",
+          variant: "destructive" as any,
         });
         return;
       }
-      setShowImageEditor(true);
+
+      if (action === "image:position") {
+        setShowImageEditor(true);
+        return;
+      }
+
+      if (action === "image:watermark") {
+        const src = String(selectedNode.attrs?.src || "");
+        if (!src) {
+          toast({ title: "This image has no usable source", variant: "destructive" as any });
+          return;
+        }
+        updatePageSettings({
+          imageWatermark: { src, opacity: 0.14, scale: 0.65 },
+        });
+        toast({ title: "Image applied as a page watermark" });
+        return;
+      }
+
+      editor.chain().focus().deleteSelection().run();
+      toast({ title: "Image removed" });
+      return;
+    }
+
+    if (action === "layout:imageWatermark") {
+      if (payload?.src) {
+        updatePageSettings({
+          imageWatermark: {
+            src: String(payload.src),
+            opacity: Number.isFinite(Number(payload.opacity)) ? Number(payload.opacity) : 0.2,
+            scale: Number.isFinite(Number(payload.scale)) ? Number(payload.scale) : 0.6,
+          },
+        });
+        toast({ title: "Image watermark applied" });
+      } else {
+        updatePageSettings({ imageWatermark: undefined });
+        toast({ title: "Image watermark removed" });
+      }
       return;
     }
     if (action === "toast") { toast({ title: payload?.title || "" }); return; }
@@ -412,7 +451,17 @@ ${currentText}`;
       </footer>
 
       {showShare && id && <ShareDialog documentId={id} onClose={() => setShowShare(false)} />}
-      {showImageEditor && editor && <ImageEditorDialog editor={editor} onClose={() => setShowImageEditor(false)} />}
+      {showImageEditor && editor && (
+        <ImageEditorDialog
+          editor={editor}
+          onClose={() => setShowImageEditor(false)}
+          onUseAsWatermark={(src) => {
+            updatePageSettings({ imageWatermark: { src, opacity: 0.14, scale: 0.65 } });
+            setShowImageEditor(false);
+            toast({ title: "Image applied as a page watermark" });
+          }}
+        />
+      )}
     </div>
   );
 }
