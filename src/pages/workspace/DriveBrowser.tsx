@@ -163,9 +163,10 @@ export default function DriveBrowser() {
   // Upload file logic callback
   const handleUploadFileCommit = async (uploadedFiles: File[]) => {
     for (const file of uploadedFiles) {
-      await uploadFile(file, currentFolderId);
+      const saved = await uploadFile(file, currentFolderId);
+      if (!saved) throw new Error(`Could not register ${file.name} in this folder.`);
     }
-    loadData();
+    await loadData();
   };
 
   const handleImportDocumentCommit = async (type: "doc" | "sheet" | "slide" | "form") => {
