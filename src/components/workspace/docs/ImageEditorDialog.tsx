@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { X, Crop, Move, Sparkles, Sliders, Settings2, Palette, RefreshCw, Stamp } from "lucide-react";
 
@@ -21,6 +21,7 @@ export function ImageEditorDialog({ editor, onClose, onUseAsWatermark }: ImageEd
     const { selection: sel } = editor.state;
     return sel && (sel as any).node && (sel as any).node.type.name === "image" ? sel.from : null;
   });
+  const skipInitialSync = useRef(true);
 
   // Parse existing styles from style string
   const styleStr = attrs.style || "";
@@ -110,8 +111,14 @@ export function ImageEditorDialog({ editor, onClose, onUseAsWatermark }: ImageEd
     }
   }, [styleStr]);
 
-  // Sync state to editor attributes on every state change
+  // Sync state to editor attributes after the initial style values have loaded.
+  // Skipping the first effect prevents default crop/filter values from
+  // overwriting formatting that was already saved on the image node.
   useEffect(() => {
+    if (skipInitialSync.current) {
+      skipInitialSync.current = false;
+      return;
+    }
     if (imagePos === null) return;
 
     // Check if the node at imagePos is still an image
