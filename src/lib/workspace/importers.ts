@@ -156,6 +156,9 @@ export function rtfToText(rtf: string): string {
     .replace(/\\([\\{}])/g, "$1")
     .replace(/[{}]/g, "")
     .replace(/[\r\n]+/g, "\n")
+    .split("\n")
+    .map((line) => line.trim())
+    .join("\n")
     .trim();
 }
 
