@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   extractOpenDocumentTextFromXml,
+  IMPORT_ACCEPT,
   extractPdfPages,
   extractPowerPointSlideFromXml,
   extractWordDocumentTextFromXml,
@@ -13,6 +14,11 @@ import {
 } from "../importers";
 
 describe("workspace importers", () => {
+  it("allows legacy Word DOC and PDF document imports", () => {
+    expect(IMPORT_ACCEPT.docs).toContain(".doc");
+    expect(IMPORT_ACCEPT.docs).toContain(".pdf");
+  });
+
   it("maps rows to A1 cells", () => {
     const page = rowsToSheetPage("S", [["Name", "Age"], ["Ama", 30]]);
     expect(page.cells).toEqual({ A1: "Name", B1: "Age", A2: "Ama", B2: 30 });
