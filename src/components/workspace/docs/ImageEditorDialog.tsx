@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";
-import { X, Crop, Move, Sparkles, Sliders, Settings2, Palette, RefreshCw } from "lucide-react";
+import { X, Crop, Move, Sparkles, Sliders, Settings2, Palette, RefreshCw, Stamp } from "lucide-react";
 
 interface ImageEditorDialogProps {
   editor: Editor;
   onClose: () => void;
+  onUseAsWatermark?: (src: string) => void;
 }
 
-export function ImageEditorDialog({ editor, onClose }: ImageEditorDialogProps) {
+export function ImageEditorDialog({ editor, onClose, onUseAsWatermark }: ImageEditorDialogProps) {
   // Get currently selected image attributes
   const { selection } = editor.state;
   const isImage = selection && (selection as any).node && (selection as any).node.type.name === "image";
@@ -443,7 +444,15 @@ export function ImageEditorDialog({ editor, onClose }: ImageEditorDialogProps) {
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-4 border-t border-border bg-muted/10 flex justify-end">
+        <div className="px-5 py-4 border-t border-border bg-muted/10 flex flex-wrap justify-between gap-2">
+          <button
+            onClick={() => imgSrc && onUseAsWatermark?.(imgSrc)}
+            disabled={!imgSrc || !onUseAsWatermark}
+            className="px-4 py-2 border border-border bg-background text-foreground rounded-xl text-xs font-semibold hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"
+          >
+            <Stamp className="h-3.5 w-3.5" />
+            Use as page watermark
+          </button>
           <button
             onClick={onClose}
             className="px-5 py-2 bg-accent text-accent-foreground rounded-xl text-xs font-semibold hover:bg-accent/90 shadow-sm"
