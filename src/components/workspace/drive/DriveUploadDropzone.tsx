@@ -1,7 +1,6 @@
 import React, { useState, useRef } from "react";
-import { Upload, X, CheckCircle2, AlertCircle } from "lucide-react";
+import { Upload, X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
 
 interface DriveUploadDropzoneProps {
   isOpen: boolean;
@@ -13,7 +12,6 @@ interface UploadProgressItem {
   id: string;
   name: string;
   size: number;
-  progress: number;
   status: "queued" | "uploading" | "completed" | "failed";
 }
 
@@ -26,80 +24,64 @@ export function DriveUploadDropzone({
   const [uploadQueue, setUploadQueue] = useState<UploadProgressItem[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = () => {
-    setIsDragging(false);
-  };
-
   const processFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     const fileArray = Array.from(files);
+    const batchId = Date.now();
 
-    const newItems: UploadProgressItem[] = fileArray.map((f, i) => ({
-      id: `${f.name}-${Date.now()}-${i}`,
-      name: f.name,
-      size: f.size,
-      progress: 0,
+    const newItems: UploadProgressItem[] = fileArray.map((file, index) => ({
+      id: `${file.name}-${batchId}-${index}`,
+      name: file.name,
+      size: file.size,
       status: "queued",
     }));
 
-    setUploadQueue((prev) => [...newItems, ...prev]);
+    setUploadQueue((previous) => [...newItems, ...previous]);
 
-    // Simulating multiple concurrent/sequential uploads with progress tracking
-    for (const item of newItems) {
-      const fileToUpload = fileArray.find((f) => f.name === item.name);
-      if (!fileToUpload) continue;
+    // Keep each File paired by its position, not filename (duplicate filenames are valid).
+    for (let index = 0; index < fileArray.length; index += 1) {
+      const file = fileArray[index];
+      const item = newItems[index];
 
-      setUploadQueue((prev) =>
-        prev.map((p) => (p.id === item.id ? { ...p, status: "uploading" } : p))
+      setUploadQueue((previous) =>
+        previous.map((entry) =>
+          entry.id === item.id ? { ...entry, status: "uploading" } : entry
+        )
       );
 
-      // Simulate upload progress
-      await new Promise<void>((resolve) => {
-        let currentProgress = 0;
-        const interval = setInterval(() => {
-          currentProgress += Math.floor(Math.random() * 20) + 10;
-          if (currentProgress >= 100) {
-            currentProgress = 100;
-            clearInterval(interval);
-            resolve();
-          }
-          setUploadQueue((prev) =>
-            prev.map((p) => (p.id === item.id ? { ...p, progress: currentProgress } : p))
-          );
-        }, 150);
-      });
-
-      // Commit actual data upload via Prop Callback
       try {
-        await onUpload([fileToUpload]);
-        setUploadQueue((prev) =>
-          prev.map((p) => (p.id === item.id ? { ...p, status: "completed" } : p))
+        await onUpload([file]);
+        setUploadQueue((previous) =>
+          previous.map((entry) =>
+            entry.id === item.id ? { ...entry, status: "completed" } : entry
+          )
         );
-      } catch (err) {
-        setUploadQueue((prev) =>
-          prev.map((p) => (p.id === item.id ? { ...p, status: "failed" } : p))
+      } catch {
+        setUploadQueue((previous) =>
+          previous.map((entry) =>
+            entry.id === item.id ? { ...entry, status: "failed" } : entry
+          )
         );
       }
     }
   };
 
-  const handleDrop = async (e: React.DragEvent) => {
-    e.preventDefault();
+  const handleDrop = async (event: React.DragEvent) => {
+    event.preventDefault();
     setIsDragging(false);
-    await processFiles(e.dataTransfer.files);
+    await processFiles(event.dataTransfer.files);
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    await processFiles(e.target.files);
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const selectedFiles = input.files;
+    await processFiles(selectedFiles);
+    // Allow the same file to be selected again after a previous upload.
+    input.value = "";
   };
 
   const clearQueue = () => {
-    setUploadQueue([]);
+    setUploadQueue((previous) => previous.filter((item) => item.status !== "completed"));
   };
 
   return (
@@ -108,14 +90,25 @@ export function DriveUploadDropzone({
         <DialogHeader>
           <DialogTitle className="text-xl font-bold">Upload Center</DialogTitle>
           <DialogDescription className="text-xs">
-            Drag and drop multiple files to register them safely inside your workspace drive.
+            Drag and drop multiple files, or browse your device. Word documents, PDFs, spreadsheets, images and other file types can be stored in the selected folder.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Drag Drop Area */}
+        {/* Keep the file input outside the clickable dropzone so its click cannot retrigger the picker. */}
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleFileChange}
+          multiple
+          className="hidden"
+        />
+
         <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
           onClick={() => fileInputRef.current?.click()}
           className={`border-2 border-dashed rounded-2xl p-8 flex flex-col items-center justify-center cursor-pointer transition duration-200 ${
@@ -124,30 +117,23 @@ export function DriveUploadDropzone({
               : "border-border hover:border-sky-500/40 hover:bg-card/50 text-muted-foreground"
           }`}
         >
-          <input
-            type="file"
-            ref={fileInputRef}
-            onChange={handleFileChange}
-            multiple
-            className="hidden"
-          />
           <Upload className="h-10 w-10 text-sky-500 mb-3" />
           <p className="text-sm font-semibold text-foreground">
             Drag files here, or <span className="text-sky-500">browse files</span>
           </p>
           <p className="text-[11px] mt-1 text-muted-foreground/80">
-            Supports documents, images, video, zip archives, spreadsheets, and more.
+            All standard file formats are accepted.
           </p>
         </div>
 
-        {/* Upload Status / Progress Queue */}
         {uploadQueue.length > 0 && (
           <div className="space-y-3 mt-4 max-h-56 overflow-y-auto pr-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Upload Progress
+                Upload Status
               </span>
               <button
+                type="button"
                 onClick={clearQueue}
                 className="text-[11px] hover:underline text-muted-foreground"
               >
@@ -157,26 +143,25 @@ export function DriveUploadDropzone({
 
             <div className="space-y-2">
               {uploadQueue.map((item) => (
-                <div key={item.id} className="p-3 bg-muted/40 rounded-xl flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-xs font-semibold">
-                    <span className="truncate max-w-[280px] text-foreground">{item.name}</span>
-                    {item.status === "completed" && (
-                      <span className="text-emerald-500 flex items-center gap-1">
-                        <CheckCircle2 className="h-3.5 w-3.5" /> Done
-                      </span>
-                    )}
-                    {item.status === "failed" && (
-                      <span className="text-destructive flex items-center gap-1">
-                        <AlertCircle className="h-3.5 w-3.5" /> Failed
-                      </span>
-                    )}
-                    {item.status === "uploading" && (
-                      <span className="text-sky-500 animate-pulse">{item.progress}%</span>
-                    )}
-                    {item.status === "queued" && <span className="text-muted-foreground">Queued</span>}
-                  </div>
+                <div key={item.id} className="p-3 bg-muted/40 rounded-xl flex items-center justify-between gap-3 text-xs font-semibold">
+                  <span className="truncate text-foreground">{item.name}</span>
+                  {item.status === "completed" && (
+                    <span className="text-emerald-500 flex items-center gap-1 shrink-0">
+                      <CheckCircle2 className="h-3.5 w-3.5" /> Saved
+                    </span>
+                  )}
+                  {item.status === "failed" && (
+                    <span className="text-destructive flex items-center gap-1 shrink-0">
+                      <AlertCircle className="h-3.5 w-3.5" /> Failed
+                    </span>
+                  )}
                   {item.status === "uploading" && (
-                    <Progress value={item.progress} className="h-1.5 rounded-full [&>div]:bg-sky-500" />
+                    <span className="text-sky-500 flex items-center gap-1 shrink-0">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading
+                    </span>
+                  )}
+                  {item.status === "queued" && (
+                    <span className="text-muted-foreground shrink-0">Queued</span>
                   )}
                 </div>
               ))}
