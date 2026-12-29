@@ -8,7 +8,7 @@ import {
   Heading1, Heading2, Heading3, Scissors, Copy, Clipboard, Undo, Redo,
   Table as TableIcon, FileImage, Smile, Square, ZoomIn, ZoomOut,
   Eye, BookOpen, FileText, Hash, RotateCcw, Languages, MessageSquare,
-  ListChecks, FilePlus2, Indent, Outdent, CheckCircle, Paintbrush,
+  ListChecks, FilePlus2, Indent, Outdent, CheckCircle, Paintbrush, Crop,
   Superscript as SuperscriptIcon, Subscript as SubscriptIcon, CaseSensitive,
   Search, FileSignature, Bookmark as BookmarkIcon,
   Sigma, Box, FileUp, Layers, Columns as ColumnsIcon,
