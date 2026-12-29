@@ -116,9 +116,10 @@ export function classifyAuthError(err: unknown): AuthErrorCategory {
 }
 
 export function isAlreadyRegisteredError(err: unknown): boolean {
-  const { message, code } = getAuthErrorDetails(err);
+  const { message, code, status } = getAuthErrorDetails(err);
   const msg = message.toLowerCase();
   return (
+    status === 409 ||
     code === "user_already_exists" ||
     msg.includes("already registered") ||
     msg.includes("user already registered") ||
@@ -130,6 +131,10 @@ export function isAlreadyRegisteredError(err: unknown): boolean {
 
 export function formatAuthError(err: unknown): string {
   const { message, status } = getAuthErrorDetails(err);
+
+  if (isAlreadyRegisteredError(err)) {
+    return "This email is already registered. Please switch to Sign In.";
+  }
 
   switch (classifyAuthError(err)) {
     case "weak-password":
