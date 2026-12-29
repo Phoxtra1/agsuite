@@ -792,7 +792,10 @@ export function PageCanvas({
           let splitNodeType: any = null;
 
           for (const block of children) {
-            if (block.tagName !== "P") continue;
+            // Inspect every top-level content block, not only paragraphs. A
+            // heading, list, quote, or table cell can also contain the line
+            // that crosses the printable boundary.
+            if (!block.textContent?.trim()) continue;
             const rect = block.getBoundingClientRect();
             const top = (rect.top - rootTop) / scale;
             const height = rect.height / scale;
@@ -821,7 +824,7 @@ export function PageCanvas({
                   try {
                     const candidate = editor.view.posAtDOM(textNode, offset);
                     const resolved = editor.state.doc.resolve(candidate);
-                    if (resolved.parent.type.name === "paragraph") {
+                    if (resolved.parent.isTextblock) {
                       currentLineStart = candidate;
                       splitNodeType = resolved.parent.type;
                     }
@@ -1212,10 +1215,24 @@ export function PageCanvas({
             top: editorTopOffset,
             left: margins.left,
             width: innerWidth,
+            minHeight: Math.max(innerHeight, stackHeight - editorTopOffset - innerBottom),
             zIndex: 2,
             columnCount: settings.columns > 1 ? settings.columns : undefined,
             columnGap: 32,
             color: "#0f172a",
+          }}
+          onMouseDown={(event) => {
+            if (!editor || event.button !== 0) return;
+            const target = event.target as HTMLElement;
+            // Header/footer fields and floating objects keep their own interaction.
+            if (target.closest('[contenteditable="true"]:not(.ProseMirror), [data-overlay-item="true"]')) return;
+
+            // The page artwork is not itself editable. Translate a click in the
+            // blank printable area into the nearest real ProseMirror position.
+            const hit = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
+            const position = hit?.pos ?? editor.state.doc.content.size;
+            event.preventDefault();
+            editor.chain().focus().setTextSelection(position).run();
           }}
         >
           <EditorContent editor={editor} />
