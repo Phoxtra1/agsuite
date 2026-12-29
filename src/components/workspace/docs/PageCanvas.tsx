@@ -720,6 +720,11 @@ export function PageCanvas({
     const scale = zoom || 1;
 
     let running = false;
+    // A ProseMirror split changes the block tree, but often leaves the total
+    // editor height unchanged. ResizeObserver therefore is not guaranteed to
+    // run another pagination pass. Remember that a structural split must be
+    // followed by a fresh measurement after the current pass releases its lock.
+    let rerunAfterCurrentPass = false;
 
     const rebalance = () => {
       if (running) return;
@@ -860,6 +865,10 @@ export function PageCanvas({
                   const tr = editor.state.tr.split(splitAt, 1, [
                     { type: splitNodeType, attrs: { pageContinuation: true } },
                   ]);
+                  // The continuation must be measured and flowed again. Without
+                  // this explicit pass it can remain directly below the split
+                  // line and spill through the page footer/border.
+                  rerunAfterCurrentPass = true;
                   editor.view.dispatch(tr);
                   return;
                 } catch {
@@ -882,8 +891,16 @@ export function PageCanvas({
         }
       } finally {
         // Release on the next frame so observer callbacks caused by our own
-        // margin writes are ignored.
-        requestAnimationFrame(() => { running = false; });
+        // margin writes are ignored. If this pass split a text block, schedule
+        // one deterministic follow-up pass even when the measured height did
+        // not change enough to trigger ResizeObserver.
+        requestAnimationFrame(() => {
+          running = false;
+          if (rerunAfterCurrentPass) {
+            rerunAfterCurrentPass = false;
+            requestAnimationFrame(rebalance);
+          }
+        });
       }
     };
 
