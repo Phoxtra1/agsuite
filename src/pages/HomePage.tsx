@@ -200,7 +200,7 @@ export default function HomePage() {
         </div>
 
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="relative w-[480px] h-[400px] animate-[spin_60s_linear_infinite]">
+          <div className="relative w-[420px] h-[420px] animate-[spin_60s_linear_infinite]">
             <div className="absolute inset-0 rounded-full border border-white/10" />
             <div className="absolute inset-6 rounded-full border border-white/15" />
             <div className="absolute inset-12 rounded-full border border-white/10" />
@@ -208,13 +208,13 @@ export default function HomePage() {
               <div key={deg} className="absolute w-2 h-2 rounded-full" style={{ top: `${50 - 48 * Math.cos((deg * Math.PI) / 180)}%`, left: `${50 + 48 * Math.sin((deg * Math.PI) / 180)}%`, transform: "translate(-50%, -50%)", backgroundColor: "hsl(38, 92%, 50%)", opacity: 0.6 }} />
             ))}
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="w-[4.5rem] h-[4.5rem] rounded-full flex items-center justify-center" style={{ backgroundColor: "hsla(38,92%,50%,0.2)" }}>
-                <span className="text-3xl" style={{ color: "hsl(38,92%,50%)" }}>⚡</span>
+              <div className="w-16 h-16 rounded-full flex items-center justify-center" style={{ backgroundColor: "hsla(38,92%,50%,0.2)" }}>
+                <span className="text-2xl" style={{ color: "hsl(38,92%,50%)" }}>⚡</span>
               </div>
             </div>
           </div>
 
-          <div className="absolute top-[12%] left-1/2 -translate-x-1/2 bg-white/10 backdrop-blur-sm rounded-lg p-3 w-44">
+          <div className="absolute top-[12%] left-1/2 -translate-x-1/2 bg-white/10 backdrop-blur-sm rounded-lg p-3 w-40">
             <div className="text-xs text-white/80 mb-1 flex items-center gap-1"><span style={{ color: "hsl(38,92%,50%)" }}>📊</span> Analytics</div>
             <div className="space-y-1">
               <div className="h-1.5 rounded w-full" style={{ backgroundColor: "hsla(38,92%,50%,0.7)" }} />
@@ -223,7 +223,7 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="absolute top-1/2 left-[3%] -translate-y-1/2 bg-white/10 backdrop-blur-sm rounded-lg p-3 w-40">
+          <div className="absolute top-1/2 left-[3%] -translate-y-1/2 bg-white/10 backdrop-blur-sm rounded-lg p-3 w-36">
             <div className="text-xs text-white/80 mb-1 flex items-center gap-1"><span style={{ color: "hsl(38,92%,50%)" }}>🔗</span> Network</div>
             <div className="grid grid-cols-3 gap-1">
               {Array.from({ length: 6 }).map((_, i) => (<div key={i} className="w-3 h-3 rounded-full" style={{ backgroundColor: "hsla(38,92%,50%,0.3)" }} />))}
