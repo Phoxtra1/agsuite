@@ -1,4 +1,6 @@
 import * as XLSX from "xlsx";
+import { toMarkdown as legacyDocToMarkdown } from "@mdgate/doc";
+import { toMarkdown as pdfToMarkdown } from "@mdgate/pdf";
 import { inflateSync, strFromU8, unzipSync } from "fflate";
 import { createDocument, updateDocument } from "@/lib/workspace/documents";
 import { createSheet, updateSheet, cellId, type SheetPage } from "@/lib/workspace/sheets/documents";
@@ -8,7 +10,7 @@ import { createForm, updateForm, type Question } from "@/lib/workspace/forms/doc
 export type ImportKind = "docs" | "sheets" | "slides" | "forms";
 
 export const IMPORT_ACCEPT: Record<ImportKind, string> = {
-  docs: ".txt,.md,.markdown,.html,.htm,.csv,.json,.pdf,.docx,.odt,.rtf",
+  docs: ".txt,.md,.markdown,.html,.htm,.csv,.json,.pdf,.doc,.docx,.odt,.rtf",
   sheets: ".csv,.tsv,.txt,.xlsx,.xls,.xlsm,.xlsb,.ods,.json",
   slides: ".txt,.md,.markdown,.json,.pptx,.pdf",
   forms: ".csv,.tsv,.txt,.json,.xlsx,.xls,.xlsm,.ods",
@@ -139,6 +141,16 @@ async function importOdtText(file: File): Promise<string> {
   const contentXml = archive["content.xml"];
   if (!contentXml) throw new Error("This ODT file does not contain readable document content.");
   return extractOpenDocumentTextFromXml(strFromU8(contentXml));
+}
+
+async function importPdfText(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return (await pdfToMarkdown(bytes, { path: file.name })).trim();
+}
+
+async function importLegacyWordText(file: File): Promise<string> {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  return (await legacyDocToMarkdown(bytes, { path: file.name })).trim();
 }
 
 function decodeRtfHex(byteHex: string): string {
@@ -427,7 +439,9 @@ export async function importFile(kind: ImportKind, file: File): Promise<string> 
   if (kind === "docs") {
     let text = "";
     if (extension === "pdf") {
-      text = extractPdfPages(new Uint8Array(await file.arrayBuffer())).join("\n\n");
+      text = await importPdfText(file);
+    } else if (extension === "doc") {
+      text = await importLegacyWordText(file);
     } else if (extension === "docx") {
       text = await importDocxText(file);
     } else if (extension === "odt") {
@@ -447,7 +461,7 @@ export async function importFile(kind: ImportKind, file: File): Promise<string> 
         text = JSON.stringify(json, null, 2);
       } else text = raw;
     }
-    if (!text.trim()) throw new Error("No readable text was found in this file.");
+    if (!text.trim()) throw new Error(extension === "pdf" ? "No selectable text was found in this PDF. Scanned/image-only PDFs require OCR; upload the original PDF to Drive to keep it unchanged." : "No readable text was found in this file.");
     const document = await createDocument(title);
     await updateDocument(document.id, { content_json: textToDocJson(text), content_text: text });
     return document.id;
@@ -462,10 +476,7 @@ export async function importFile(kind: ImportKind, file: File): Promise<string> 
         .sort((a, b) => Number(a.match(/slide(\d+)/)?.[1] || 0) - Number(b.match(/slide(\d+)/)?.[1] || 0));
       blocks = slidePaths.map((path) => extractPowerPointSlideFromXml(strFromU8(archive[path])));
     } else if (extension === "pdf") {
-      blocks = extractPdfPages(new Uint8Array(await file.arrayBuffer())).map((page, index) => {
-        const lines = page.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-        return { title: lines[0]?.slice(0, 120) || `Page ${index + 1}`, body: lines.slice(1).join("\n") };
-      });
+      blocks = textToSlideBlocks(await importPdfText(file));
     } else if (extension === "json") {
       const json = JSON.parse(await file.text());
       if (Array.isArray(json?.slides) && json.slides[0]?.elements) {
