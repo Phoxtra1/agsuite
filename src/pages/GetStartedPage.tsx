@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { formatAuthError } from "@/lib/auth";
+import { getAuthFailureMessage } from "@/lib/auth";
 import { ArrowLeft, LockKeyhole, Mail, UserRound } from "lucide-react";
 
 export default function GetStartedPage() {
@@ -41,12 +41,8 @@ export default function GetStartedPage() {
         if (data?.session) navigate(returnTo, { replace: true });
         else setMessage("Account created. Check your email to confirm it, then sign in.");
       }
-    } catch (err: any) {
-      const msg = String(err?.message || "");
-      if (/invalid login credentials/i.test(msg)) setError("Incorrect email or password.");
-      else if (/already registered/i.test(msg)) setError("This email is already registered. Switch to Sign In.");
-      else if (/email not confirmed/i.test(msg)) setError("Please confirm your email first, then sign in.");
-      else setError(formatAuthError(err));
+    } catch (err: unknown) {
+      setError(await getAuthFailureMessage(err));
     } finally {
       setBusy(false);
     }
