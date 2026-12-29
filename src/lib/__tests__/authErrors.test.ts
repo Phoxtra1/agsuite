@@ -30,6 +30,15 @@ describe("authentication error classification", () => {
       .toBe("network");
   });
 
+  it("keeps duplicate-account registration feedback understandable", () => {
+    expect(formatAuthError({
+      name: "AuthApiError",
+      code: "user_already_exists",
+      status: 422,
+      message: "User already registered",
+    })).toContain("already registered");
+  });
+
   it("recognizes the backend weak-password code without hiding rejection", () => {
     expect(formatAuthError({ code: "weak_password", message: "Password rejected" }))
       .toContain("Choose a different, unique password");
