@@ -792,7 +792,10 @@ export function PageCanvas({
           let splitNodeType: any = null;
 
           for (const block of children) {
-            if (block.tagName !== "P") continue;
+            // Inspect every top-level content block, not only paragraphs. A
+            // heading, list, quote, or table cell can also contain the line
+            // that crosses the printable boundary.
+            if (!block.textContent?.trim()) continue;
             const rect = block.getBoundingClientRect();
             const top = (rect.top - rootTop) / scale;
             const height = rect.height / scale;
@@ -821,7 +824,7 @@ export function PageCanvas({
                   try {
                     const candidate = editor.view.posAtDOM(textNode, offset);
                     const resolved = editor.state.doc.resolve(candidate);
-                    if (resolved.parent.type.name === "paragraph") {
+                    if (resolved.parent.isTextblock) {
                       currentLineStart = candidate;
                       splitNodeType = resolved.parent.type;
                     }
