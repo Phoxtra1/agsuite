@@ -1212,10 +1212,24 @@ export function PageCanvas({
             top: editorTopOffset,
             left: margins.left,
             width: innerWidth,
+            minHeight: Math.max(innerHeight, stackHeight - editorTopOffset - innerBottom),
             zIndex: 2,
             columnCount: settings.columns > 1 ? settings.columns : undefined,
             columnGap: 32,
             color: "#0f172a",
+          }}
+          onMouseDown={(event) => {
+            if (!editor || event.button !== 0) return;
+            const target = event.target as HTMLElement;
+            // Header/footer fields and floating objects keep their own interaction.
+            if (target.closest('[contenteditable="true"]:not(.ProseMirror), [data-overlay-item="true"]')) return;
+
+            // The page artwork is not itself editable. Translate a click in the
+            // blank printable area into the nearest real ProseMirror position.
+            const hit = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
+            const position = hit?.pos ?? editor.state.doc.content.size;
+            event.preventDefault();
+            editor.chain().focus().setTextSelection(position).run();
           }}
         >
           <EditorContent editor={editor} />
