@@ -5,6 +5,11 @@ import { useTheme } from "@/contexts/ThemeContext";
 import { supabase } from "@/integrations/supabase/client";
 import { ComsSDK } from "@/core/coms/sdk";
 import { getAminevaServiceWorkerRegistration } from "@/pwa/registerServiceWorker";
+import {
+  disableOfflineWorkspace,
+  enrollOfflineWorkspace,
+  hasOfflineAccess,
+} from "@/lib/workspace/localAccess";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -48,6 +53,11 @@ export function ApplicationHubTools({ open, onOpenChange, initialTab = "notifica
   const [storageEstimate, setStorageEstimate] = useState<{ usage?: number; quota?: number } | null>(null);
   const [storagePersisted, setStoragePersisted] = useState<boolean | null>(null);
   const [storageBusy, setStorageBusy] = useState(false);
+  const [offlineAccessEnabled, setOfflineAccessEnabled] = useState(false);
+  const [offlineAccessLoading, setOfflineAccessLoading] = useState(false);
+  const [offlineAccessBusy, setOfflineAccessBusy] = useState(false);
+  const [offlinePassphrase, setOfflinePassphrase] = useState("");
+  const [offlinePassphraseConfirmation, setOfflinePassphraseConfirmation] = useState("");
 
   useEffect(() => { if (open) setTab(initialTab); }, [open, initialTab]);
   useEffect(() => { setDisplayName(user?.name || ""); }, [user?.name]);
@@ -282,6 +292,17 @@ export function ApplicationHubTools({ open, onOpenChange, initialTab = "notifica
   };
 
   useEffect(() => {
+    if (!open || tab !== "offline" || !isAuthenticated || !user?.id) return;
+    let active = true;
+    setOfflineAccessLoading(true);
+    hasOfflineAccess(user.id)
+      .then(enabled => { if (active) setOfflineAccessEnabled(enabled); })
+      .catch(() => { if (active) setMessage("Could not check offline Workspace access on this device."); })
+      .finally(() => { if (active) setOfflineAccessLoading(false); });
+    return () => { active = false; };
+  }, [open, tab, isAuthenticated, user?.id]);
+
+  useEffect(() => {
     if (open && tab === "offline") void refreshStorageStatus();
   }, [open, tab]);
 
@@ -295,6 +316,51 @@ export function ApplicationHubTools({ open, onOpenChange, initialTab = "notifica
       setMessage(granted ? "The browser granted persistent storage for Amineva on this device." : "The browser did not grant persistent storage. Existing local data remains subject to browser storage policies.");
     } catch (error: any) { setMessage(error?.message || "Could not request persistent storage."); }
     finally { setStorageBusy(false); }
+  };
+
+  const enableOfflineAccess = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setMessage("");
+    if (!user?.id || !isAuthenticated) {
+      setMessage("Sign in before enabling offline Workspace access.");
+      return;
+    }
+    if (offlinePassphrase.length < 12) {
+      setMessage("Use a device passphrase of at least 12 characters.");
+      return;
+    }
+    if (offlinePassphrase !== offlinePassphraseConfirmation) {
+      setMessage("The device passphrases do not match.");
+      return;
+    }
+
+    setOfflineAccessBusy(true);
+    try {
+      await enrollOfflineWorkspace(user.id, user.email || "", offlinePassphrase);
+      setOfflineAccessEnabled(true);
+      setOfflinePassphrase("");
+      setOfflinePassphraseConfirmation("");
+      setMessage("Offline Workspace access is enabled on this device. It is optional and will not interrupt normal Workspace sign-in.");
+    } catch (error: any) {
+      setMessage(error?.message || "Could not enable offline Workspace access.");
+    } finally {
+      setOfflineAccessBusy(false);
+    }
+  };
+
+  const disableOfflineAccess = async () => {
+    if (!user?.id || !offlineAccessEnabled) return;
+    if (!window.confirm("Disable offline Workspace unlocking on this device? Your locally saved Workspace files will remain on this device.")) return;
+    setOfflineAccessBusy(true);
+    try {
+      await disableOfflineWorkspace(user.id);
+      setOfflineAccessEnabled(false);
+      setMessage("Offline Workspace unlocking has been disabled on this device.");
+    } catch (error: any) {
+      setMessage(error?.message || "Could not disable offline Workspace access.");
+    } finally {
+      setOfflineAccessBusy(false);
+    }
   };
 
   const formatBytes = (value?: number) => {
@@ -363,6 +429,49 @@ export function ApplicationHubTools({ open, onOpenChange, initialTab = "notifica
 
         {tab === "offline" && <section className="space-y-4">
           <div><h2 className="text-xl font-semibold">Offline & storage</h2><p className="mt-1 text-sm text-muted-foreground">Understand what remains available when your connection is interrupted.</p></div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Optional offline Workspace unlock</CardTitle>
+              <CardDescription>
+                This is a separate, optional local-device lock for opening previously saved Workspace files while offline.
+                Set it up here only when you need it. It is not a device-integration permission and is never required to enter Workspace.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {offlineAccessLoading ? (
+                <p className="text-sm text-muted-foreground">Checking this device…</p>
+              ) : offlineAccessEnabled ? (
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <Badge>Enabled on this device</Badge>
+                    <p className="mt-2 text-sm text-muted-foreground">Workspace will only show the local unlock screen when you try to use it without an online account session.</p>
+                  </div>
+                  <Button type="button" variant="outline" disabled={offlineAccessBusy} onClick={() => void disableOfflineAccess()}>
+                    {offlineAccessBusy ? "Updating…" : "Disable offline unlock"}
+                  </Button>
+                </div>
+              ) : !isAuthenticated ? (
+                <p className="text-sm text-muted-foreground">Sign in to enable optional offline Workspace access on this device.</p>
+              ) : (
+                <form onSubmit={enableOfflineAccess} className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1">
+                    <Label htmlFor="offline-device-passphrase">Device passphrase</Label>
+                    <input id="offline-device-passphrase" type="password" autoComplete="new-password" minLength={12} value={offlinePassphrase} onChange={event => setOfflinePassphrase(event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="At least 12 characters" required />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="offline-device-passphrase-confirm">Confirm device passphrase</Label>
+                    <input id="offline-device-passphrase-confirm" type="password" autoComplete="new-password" minLength={12} value={offlinePassphraseConfirmation} onChange={event => setOfflinePassphraseConfirmation(event.target.value)} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm" placeholder="Enter it again" required />
+                  </div>
+                  <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
+                    <Button type="submit" disabled={offlineAccessBusy || offlinePassphrase.length < 12 || !offlinePassphraseConfirmation}>
+                      {offlineAccessBusy ? "Enabling…" : "Enable offline Workspace access"}
+                    </Button>
+                    <p className="text-xs text-muted-foreground">The passphrase is stored only as a salted verifier in this browser. It is not your Amineva sign-in password.</p>
+                  </div>
+                </form>
+              )}
+            </CardContent>
+          </Card>
           <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><HardDrive className="h-4 w-4" /> Device storage</CardTitle><CardDescription>Amineva uses browser-managed storage for cached application files and locally saved workspace data.</CardDescription></CardHeader><CardContent className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Storage used by this browser</p><p className="mt-1 text-lg font-semibold">{formatBytes(storageEstimate?.usage)}</p></div>
@@ -391,7 +500,7 @@ export function ApplicationHubTools({ open, onOpenChange, initialTab = "notifica
           </>}
         </section>}
         {tab === "permissions" && <section className="space-y-4">
-          <div><h2 className="text-xl font-semibold">Device permissions</h2><p className="mt-1 text-sm text-muted-foreground">Review and request access only when a supported feature needs it. Browser and operating-system settings remain authoritative.</p></div>
+          <div><h2 className="text-xl font-semibold">Solution device permissions</h2><p className="mt-1 text-sm text-muted-foreground">Device access is managed here for Solutions features only. Workspace does not request hardware permissions or device integration when it opens. Browser and operating-system prompts are triggered only when a supported solution feature needs a specific permission.</p></div>
           <Card><CardContent className="divide-y divide-border p-0">
             {permissionRows.map(([kind,label,desc,key]) => <div key={kind} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div className="min-w-0"><p className="text-sm font-medium">{label}</p><p className="mt-1 text-xs text-muted-foreground">{desc}</p><p className="mt-1 text-xs text-muted-foreground">Status: {permissions[key] || "Not checked"}</p></div><Button size="sm" variant="outline" disabled={permissionBusy === kind} onClick={() => void requestPermission(kind)}>{permissionBusy === kind ? "Requesting…" : "Request access"}</Button></div>)}
           </CardContent></Card>
