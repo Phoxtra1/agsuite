@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { isAlreadyRegisteredError, formatAuthError } from "@/lib/auth";
+import { classifyAuthError, getAuthFailureMessage, isAlreadyRegisteredError } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -186,7 +186,8 @@ export function AuthStep({ selectedProductKey, onBack, onAuthSuccess }: AuthStep
       // Success — clear attempts
       clearAttempts();
     } catch (err) {
-      const formatted = formatAuthError(err);
+      const category = classifyAuthError(err);
+      const formatted = await getAuthFailureMessage(err);
 
       if (isRegister) {
         if (isAlreadyRegisteredError(err)) {
@@ -198,7 +199,13 @@ export function AuthStep({ selectedProductKey, onBack, onAuthSuccess }: AuthStep
         return;
       }
 
-      // Record failed attempt for rate limiting (only for sign-in)
+      // Only incorrect credential attempts count toward the local lockout.
+      // Network interruptions and backend errors must never lock out a user.
+      if (category !== "invalid-credentials") {
+        setError(formatted);
+        return;
+      }
+
       const result = recordFailedAttempt();
       if (result.locked) {
         setIsLockedOut(true);
@@ -206,17 +213,10 @@ export function AuthStep({ selectedProductKey, onBack, onAuthSuccess }: AuthStep
         setError(`Account temporarily locked. Try again in ${formatLockoutTime(result.remainingMs)}.`);
         return;
       }
+
       const status = checkLockout();
       setAttemptsLeft(status.attemptsLeft);
-
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("Invalid credentials") || msg.includes("Invalid email or password")) {
-        setError(`Invalid email or password.${status.attemptsLeft > 0 ? ` ${status.attemptsLeft} attempts remaining.` : ""}`);
-      } else if (msg.includes("User not found") || msg.includes("user_not_found")) {
-        setError("No account found with this email. Please register first.");
-      } else {
-        setError(formatted);
-      }
+      setError(`Incorrect email or password.${status.attemptsLeft > 0 ? ` ${status.attemptsLeft} attempts remaining.` : ""}`);
     }
   };
 

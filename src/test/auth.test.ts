@@ -21,14 +21,14 @@ describe("Amineva Auth Error Handling", () => {
   it("formats 'Failed to fetch' error into a friendly network error message", () => {
     const err = new TypeError("Failed to fetch");
     const formatted = formatAuthError(err);
-    expect(formatted).toContain("Unable to connect to authentication server");
+    expect(formatted).toContain("The sign-in request did not receive a response");
     expect(formatted).not.toEqual("Failed to fetch");
   });
 
   it("formats invalid credentials error correctly", () => {
     const err = new Error("Invalid credentials");
     const formatted = formatAuthError(err);
-    expect(formatted).toBe("Invalid email or password.");
+    expect(formatted).toBe("Incorrect email or password. Check your details and try again.");
   });
 
   it("identifies already registered errors correctly", () => {
