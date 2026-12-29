@@ -24,31 +24,10 @@ import TaskItem from "@tiptap/extension-task-item";
 import CharacterCount from "@tiptap/extension-character-count";
 import type { Editor } from "@tiptap/react";
 
-function selectImageAtEvent(view: EditorView, event: MouseEvent): boolean {
-  const target = event.target as HTMLElement | null;
-  const image = target?.closest?.("img");
-  if (!image) return false;
+function selectImageAtPosition(view: EditorView, imagePosition: number): boolean {
+  const imageNode = view.state.doc.nodeAt(imagePosition);
+  if (!imageNode || imageNode.type.name !== "image") return false;
 
-  let imagePosition: number | undefined;
-  try {
-    const domPosition = view.posAtDOM(image, 0);
-    imagePosition = [domPosition, domPosition - 1, domPosition + 1].find(
-      (position) => position >= 0 && view.state.doc.nodeAt(position)?.type.name === "image",
-    );
-  } catch {
-    // Fall back to coordinate-based lookup when the DOM position is not mapped.
-  }
-
-  if (imagePosition === undefined) {
-    const hitPosition = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-    if (hitPosition !== undefined) {
-      imagePosition = [hitPosition, hitPosition - 1, hitPosition + 1].find(
-        (position) => position >= 0 && view.state.doc.nodeAt(position)?.type.name === "image",
-      );
-    }
-  }
-
-  if (imagePosition === undefined) return false;
   const selection = view.state.selection;
   if (!(selection instanceof NodeSelection) || selection.from !== imagePosition) {
     view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, imagePosition)));
@@ -56,7 +35,33 @@ function selectImageAtEvent(view: EditorView, event: MouseEvent): boolean {
   return true;
 }
 
+function selectImageAtEvent(view: EditorView, event: MouseEvent): boolean {
+  const target = event.target as HTMLElement | null;
+  const image = target?.closest?.("img");
+  if (!image) return false;
+
+  try {
+    const domPosition = view.posAtDOM(image, 0);
+    const mappedPosition = [domPosition, domPosition - 1, domPosition + 1].find(
+      (position) => position >= 0 && view.state.doc.nodeAt(position)?.type.name === "image",
+    );
+    if (mappedPosition !== undefined) return selectImageAtPosition(view, mappedPosition);
+  } catch {
+    // Use the hit-tested document position if the DOM mapping is unavailable.
+  }
+
+  const hitPosition = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+  if (hitPosition === undefined) return false;
+  const imagePosition = [hitPosition, hitPosition - 1, hitPosition + 1].find(
+    (position) => position >= 0 && view.state.doc.nodeAt(position)?.type.name === "image",
+  );
+  return imagePosition === undefined ? false : selectImageAtPosition(view, imagePosition);
+}
+
 const CustomImage = Image.extend({
+  // Images behave as selectable, draggable document objects in the editor.
+  selectable: true,
+  draggable: true,
   addAttributes() {
     return {
       ...this.parent?.(),
@@ -134,8 +139,14 @@ export function useDocEditor(opts: {
     editable: opts.editable ?? true,
     onUpdate: ({ editor }) => opts.onUpdate?.(editor),
     editorProps: {
-      // A single click selects inline images as a ProseMirror node so the
-      // contextual image tools work without requiring a double-click gesture.
+      // Use ProseMirror's exact node position when the image itself is clicked.
+      // This is more reliable than inferring the position from the nested DOM.
+      handleClickOn: (view, _position, node, nodePosition) => {
+        if (node.type.name !== "image") return false;
+        return selectImageAtPosition(view, nodePosition);
+      },
+      // Keep a DOM-hit-test fallback for browsers that target a nested image
+      // wrapper rather than the ProseMirror node directly.
       handleClick: (view, _position, event) => selectImageAtEvent(view, event),
       handleDOMEvents: {
         dblclick: (view, event) => {
