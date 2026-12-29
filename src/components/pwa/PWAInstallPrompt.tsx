@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -18,6 +19,12 @@ function isAppleMobile(): boolean {
 }
 
 export default function PWAInstallPrompt() {
+  const { pathname } = useLocation();
+  const isSolutionsRoute =
+    pathname === "/explore" ||
+    pathname.startsWith("/explore/") ||
+    pathname === "/account-settings" ||
+    pathname === "/devices";
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -79,7 +86,9 @@ export default function PWAInstallPrompt() {
     else setShowInstructions(true);
   };
 
-  if (installed || !visible) return null;
+  // Installation guidance belongs to the Solutions environment and its settings.
+  // Never interrupt Workspace with an application-install prompt.
+  if (!isSolutionsRoute || installed || !visible) return null;
 
   return (
     <div className="fixed inset-x-0 bottom-4 z-[100] mx-auto w-[calc(100%-2rem)] max-w-md" role="dialog" aria-label="Install Amineva">

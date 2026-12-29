@@ -5,10 +5,10 @@ import { toast } from "@/hooks/use-toast";
 import { importFile, IMPORT_ACCEPT, type ImportKind } from "@/lib/workspace/importers";
 
 const HINT: Record<ImportKind, string> = {
-  docs: "Text, Markdown, HTML or JSON",
-  sheets: "Excel, CSV, TSV, ODS or JSON",
-  slides: "Text/Markdown (each heading becomes a slide) or JSON",
-  forms: "CSV/text (one question per line; \"Question, A|B|C\" for choices) or JSON",
+  docs: "PDF, DOCX, ODT, RTF, TXT, Markdown, HTML, CSV or JSON",
+  sheets: "Excel (XLS, XLSX, XLSM, XLSB), ODS, CSV, TSV, TXT or JSON",
+  slides: "PowerPoint (PPTX), text/Markdown (each heading becomes a slide), PDF or JSON",
+  forms: "Excel, ODS, CSV, TSV, TXT (one question per line) or JSON",
 };
 
 export default function ImportButton({ kind }: { kind: ImportKind }) {

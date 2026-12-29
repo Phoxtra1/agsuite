@@ -10,8 +10,6 @@ import { loadAppProfile, type AppProfile } from "@/lib/auth/appProfile";
 import { setWorkspaceUser } from "@/lib/workspace/scope";
 import { PUBLIC_AUTH_PAUSED, TEMPORARY_WORKSPACE_SCOPE } from "@/lib/auth/availability";
 import {
-  enrollOfflineWorkspace,
-  disableOfflineWorkspace,
   getOfflineAccessProfile,
   hasOfflineAccess,
   setWorkspaceOfflineMode,
@@ -87,85 +85,6 @@ function OfflineUnlockScreen({
   );
 }
 
-function OfflineEnrollmentPrompt({
-  userId,
-  email,
-  onComplete,
-}: {
-  userId: string;
-  email: string;
-  onComplete: () => void;
-}) {
-  const [visible, setVisible] = useState(true);
-  const [passphrase, setPassphrase] = useState("");
-  const [confirmation, setConfirmation] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-  if (!visible) return null;
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setError("");
-    if (passphrase !== confirmation) {
-      setError("The passphrases do not match.");
-      return;
-    }
-    setBusy(true);
-    try {
-      await enrollOfflineWorkspace(userId, email, passphrase);
-      onComplete();
-      setVisible(false);
-    } catch (err: any) {
-      setError(err?.message || "Could not enable offline access.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="mx-auto mb-4 max-w-5xl rounded-xl border border-border bg-card p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-sm font-semibold">Enable offline access on this device</p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Create a separate device passphrase now so you can reopen locally saved Workspace files during a future connection outage.
-          </p>
-        </div>
-        <button type="button" onClick={() => setVisible(false)} className="text-xs text-muted-foreground underline">Not now</button>
-      </div>
-      <form onSubmit={submit} className="mt-3 grid gap-2 sm:grid-cols-2">
-        <input
-          type="password"
-          autoComplete="new-password"
-          value={passphrase}
-          onChange={(event) => setPassphrase(event.target.value)}
-          placeholder="Device passphrase (12+ characters)"
-          minLength={12}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-          required
-        />
-        <input
-          type="password"
-          autoComplete="new-password"
-          value={confirmation}
-          onChange={(event) => setConfirmation(event.target.value)}
-          placeholder="Confirm device passphrase"
-          minLength={12}
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-          required
-        />
-        <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-          <button disabled={busy || passphrase.length < 12 || !confirmation} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">
-            {busy ? "Enabling…" : "Enable offline access"}
-          </button>
-          {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-          <p className="text-xs text-muted-foreground">The passphrase stays on this device. This is a local app lock, not full disk encryption.</p>
-        </div>
-      </form>
-    </div>
-  );
-}
-
 function TemporaryWorkspace({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -192,8 +111,6 @@ function AuthenticatedWorkspaceGate({ children }: { children: React.ReactNode })
   const [offlineProfile, setOfflineProfile] = useState<{ userId: string; email: string } | null>(null);
   const [offlineProfileLoaded, setOfflineProfileLoaded] = useState(false);
   const [offlineSession, setOfflineSession] = useState(false);
-  const [enableAvailable, setEnableAvailable] = useState(false);
-  const [offlineAccessEnabled, setOfflineAccessEnabled] = useState(false);
 
   const effectiveUserId = user?.id || null;
 
@@ -237,9 +154,7 @@ function AuthenticatedWorkspaceGate({ children }: { children: React.ReactNode })
       const enrolled = await hasOfflineAccess(effectiveUserId).catch(() => false);
       if (enrolled) selectOfflineAccessProfile(effectiveUserId);
       if (cancelled) return;
-      setOfflineAccessEnabled(enrolled);
       if (enrolled) setOfflineProfile({ userId: effectiveUserId, email: user?.email ?? "" });
-      setEnableAvailable(!enrolled);
       setSession({
         userId: effectiveUserId,
         email: user?.email ?? "",
@@ -259,7 +174,6 @@ function AuthenticatedWorkspaceGate({ children }: { children: React.ReactNode })
     setWorkspaceUser(unlocked.userId);
     setWorkspaceOfflineMode(true);
     setOfflineSession(true);
-    setEnableAvailable(false);
     setSession({
       userId: unlocked.userId,
       email: unlocked.email,
@@ -267,18 +181,6 @@ function AuthenticatedWorkspaceGate({ children }: { children: React.ReactNode })
       profile: null,
       offline: true,
     });
-  };
-
-  const handleDisableOfflineAccess = async () => {
-    if (!effectiveUserId || !window.confirm("Disable offline unlocking for this account on this device? Your locally saved Workspace files will remain on this device.")) return;
-    try {
-      await disableOfflineWorkspace(effectiveUserId);
-      setOfflineAccessEnabled(false);
-      setEnableAvailable(true);
-      setOfflineProfile(null);
-    } catch (error: any) {
-      console.error("[workspace-offline] Could not disable local access", error);
-    }
   };
 
   if (isLoading || (effectiveUserId && resolving && !session) || (!effectiveUserId && !isAuthenticated && !offlineProfileLoaded)) {
@@ -307,28 +209,6 @@ function AuthenticatedWorkspaceGate({ children }: { children: React.ReactNode })
       {session.offline && (
         <div role="status" className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-center text-xs text-foreground">
           Offline Workspace: local files only. Cloud reads, cloud writes and account changes are paused until you sign in again.
-        </div>
-      )}
-      {isAuthenticated && enableAvailable && (
-        <OfflineEnrollmentPrompt
-          userId={session.userId}
-          email={session.email}
-          onComplete={() => {
-            setEnableAvailable(false);
-            setOfflineAccessEnabled(true);
-            setOfflineProfile({ userId: session.userId, email: session.email });
-          }}
-        />
-      )}
-      {isAuthenticated && offlineAccessEnabled && (
-        <div className="mx-auto mb-3 flex max-w-5xl justify-end px-4">
-          <button
-            type="button"
-            onClick={handleDisableOfflineAccess}
-            className="text-xs text-muted-foreground underline hover:text-foreground"
-          >
-            Disable offline access on this device
-          </button>
         </div>
       )}
       {children}
