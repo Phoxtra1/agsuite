@@ -5,7 +5,7 @@ import { toast } from "@/hooks/use-toast";
 import { importFile, IMPORT_ACCEPT, type ImportKind } from "@/lib/workspace/importers";
 
 const HINT: Record<ImportKind, string> = {
-  docs: "PDF, DOCX, ODT, RTF, TXT, Markdown, HTML, CSV or JSON",
+  docs: "PDF, DOC, DOCX, ODT, RTF, TXT, Markdown, HTML, CSV or JSON",
   sheets: "Excel (XLS, XLSX, XLSM, XLSB), ODS, CSV, TSV, TXT or JSON",
   slides: "PowerPoint (PPTX), text/Markdown (each heading becomes a slide), PDF or JSON",
   forms: "Excel, ODS, CSV, TSV, TXT (one question per line) or JSON",
