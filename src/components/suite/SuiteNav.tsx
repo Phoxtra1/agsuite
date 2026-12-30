@@ -106,10 +106,10 @@ export function SuiteNav({ currentTab, onTabChange, isAdmin }: SuiteNavProps) {
             href="https://amail.amineva.com/"
             title="Open Amineva Mail"
             aria-label="Open Amineva Mail"
-            className="flex h-11 w-full items-center gap-3 rounded-md px-4 text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex h-11 w-full items-center gap-3 rounded-md px-4 font-semibold text-slate-900 transition-colors hover:bg-slate-200 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-slate-100 dark:hover:bg-slate-800 dark:hover:text-white"
           >
-            <Mail className="h-4 w-4" />
-            <span className="text-sm">Amail</span>
+            <Mail className="h-4 w-4 shrink-0 text-slate-700 dark:text-slate-200" />
+            <span className="text-sm font-semibold text-slate-900 dark:text-slate-100">Amail</span>
           </a>
         )}
 
