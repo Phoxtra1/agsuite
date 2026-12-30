@@ -88,7 +88,7 @@ export function SuiteNav({ currentTab, onTabChange, isAdmin }: SuiteNavProps) {
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent/15 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
             <Mail className="h-4 w-4" />
           </span>
-          <span className="text-sm font-medium">Email</span>
+          <span className="text-sm font-medium">Amail</span>
         </a>
         
         {/* Amineva Console - only for admins (role=manager or isAdmin=true) */}
