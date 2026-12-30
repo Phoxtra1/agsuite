@@ -79,17 +79,6 @@ export function SuiteNav({ currentTab, onTabChange, isAdmin }: SuiteNavProps) {
           </Button>
         ))}
 
-        <a
-          href="https://amail.amineva.com/"
-          title="Open Amineva Mail"
-          aria-label="Open Amineva Mail"
-          className="group flex h-11 w-full items-center gap-3 rounded-md px-4 text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-accent/15 text-accent transition-colors group-hover:bg-accent group-hover:text-accent-foreground">
-            <Mail className="h-4 w-4" />
-          </span>
-          <span className="text-sm font-medium">Amail</span>
-        </a>
         
         {/* Amineva Console - only for admins (role=manager or isAdmin=true) */}
         {isAdmin && (
@@ -110,6 +99,18 @@ export function SuiteNav({ currentTab, onTabChange, isAdmin }: SuiteNavProps) {
               <span className="text-sm">Amineva Console</span>
             </Button>
           </>
+        )}
+
+        {isAdmin && (
+          <a
+            href="https://amail.amineva.com/"
+            title="Open Amineva Mail"
+            aria-label="Open Amineva Mail"
+            className="flex h-11 w-full items-center gap-3 rounded-md px-4 text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Mail className="h-4 w-4" />
+            <span className="text-sm">Amail</span>
+          </a>
         )}
 
         {/* Account section */}
