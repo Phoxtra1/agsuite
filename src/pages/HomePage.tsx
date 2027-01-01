@@ -180,6 +180,8 @@ export default function HomePage() {
           @keyframes amvTwinkle { 0%, 100% { opacity: 0.25; transform: scale(0.95); } 50% { opacity: 0.85; transform: scale(1.08); } }
           @keyframes amvFadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
           @keyframes amvShimmer { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+          @keyframes amvOrbitRotate { from { transform: translate3d(0, 0, 0) rotate(0deg); } to { transform: translate3d(0, 0, 0) rotate(360deg); } }
+          @media (prefers-reduced-motion: reduce) { .amv-orbit-motion { animation: none !important; } }
         `}</style>
 
         {[
@@ -200,7 +202,7 @@ export default function HomePage() {
         </div>
 
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="relative w-[420px] h-[420px] animate-[spin_60s_linear_infinite]">
+          <div className="amv-orbit-motion relative w-[420px] h-[420px]" style={{ animation: "amvOrbitRotate 60s linear infinite", transformOrigin: "50% 50%", transform: "translate3d(0, 0, 0)", backfaceVisibility: "hidden", willChange: "transform" }}>
             <div className="absolute inset-0 rounded-full border border-white/10" />
             <div className="absolute inset-6 rounded-full border border-white/15" />
             <div className="absolute inset-12 rounded-full border border-white/10" />

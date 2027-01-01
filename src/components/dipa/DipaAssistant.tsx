@@ -30,7 +30,6 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [voiceError, setVoiceError] = useState("");
-  const [footerBottom, setFooterBottom] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<any>(null);
@@ -54,21 +53,6 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
     refreshVoices();
     synth.addEventListener("voiceschanged", refreshVoices);
     return () => synth.removeEventListener("voiceschanged", refreshVoices);
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-    const updateFooterBoundary = () => {
-      const footer = document.querySelector("footer");
-      if (footer) setFooterBottom(window.innerHeight - footer.getBoundingClientRect().top);
-    };
-    updateFooterBoundary();
-    window.addEventListener("resize", updateFooterBoundary);
-    window.addEventListener("scroll", updateFooterBoundary, true);
-    return () => {
-      window.removeEventListener("resize", updateFooterBoundary);
-      window.removeEventListener("scroll", updateFooterBoundary, true);
-    };
   }, [open]);
 
   useEffect(() => {
@@ -225,8 +209,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
             <motion.button
               type="button"
               aria-label="Close Dipa panel"
-              className="fixed inset-x-0 top-16 z-[70] cursor-default bg-slate-950/15 backdrop-blur-[1px]"
-              style={{ bottom: `${footerBottom}px` }}
+              className="fixed inset-0 z-[70] cursor-default bg-slate-950/45 backdrop-blur-[2px]"
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={onClose}
             />
@@ -237,11 +220,10 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
               initial={{ x: "100%", opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: "100%", opacity: 0 }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed right-0 top-16 z-[80] flex w-full max-w-[460px] flex-col overflow-hidden border-l border-t border-border bg-background shadow-2xl"
-              style={{ bottom: `${footerBottom}px` }}
+              transition={{ type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed inset-y-0 right-0 z-[80] flex h-[100dvh] w-full max-w-[560px] flex-col overflow-hidden border-l border-[#294766] bg-[#0B1F3A] text-white shadow-2xl"
             >
-              <header className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
+              <header className="flex shrink-0 items-center justify-between border-b border-[#294766] bg-[#0B1F3A] px-5 py-4 sm:px-6">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/20 bg-card p-1.5">
                     <img src="/Dipa-icon.webp" alt="Dipa" className="h-full w-full object-contain" />
@@ -249,23 +231,23 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <h2 className="text-base font-semibold text-foreground">Dipa</h2>
-                      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Ready</span>
+                      <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-200">Ready</span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-muted-foreground" title={accountOwnerName}>{accountOwnerName}</p>
+                    <p className="mt-0.5 truncate text-xs text-slate-300" title={accountOwnerName}>{accountOwnerName}</p>
                   </div>
                 </div>
-                <button type="button" onClick={onClose} aria-label="Close Dipa" className="rounded-lg p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"><X className="h-5 w-5" /></button>
+                <button type="button" onClick={onClose} aria-label="Close Dipa" className="rounded-lg p-2 text-slate-200 transition hover:bg-white/10 hover:text-white"><X className="h-5 w-5" /></button>
               </header>
 
-              <div ref={listRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-5 sm:px-5">
+              <div ref={listRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-[#0E2747] px-4 py-5 text-white sm:px-6 sm:py-6">
                 {messages.length === 0 && (
                   <div className="flex min-h-full flex-col justify-center">
-                    <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-primary/15 bg-card p-2 shadow-sm">
+                    <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#17385B] p-2 shadow-sm">
                       <img src="/Dipa-icon.webp" alt="" className="h-full w-full object-contain" />
                     </div>
                     <div className="text-center">
-                      <h3 className="text-xl font-semibold tracking-tight text-foreground">Hello, I’m Dipa.</h3>
-                      <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-muted-foreground">Ask me about Amineva Global, our products and initiatives, or explore a question beyond our ecosystem.</p>
+                      <h3 className="text-xl font-semibold tracking-tight text-white">Hello, I’m Dipa.</h3>
+                      <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-200">Ask me about Amineva Global, our products and initiatives, or explore a question beyond our ecosystem.</p>
                     </div>
                     <div className="mt-7 space-y-2">
                       {[
@@ -274,7 +256,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                         "What business problems do your solutions address?",
                         "How can I work with Amineva Global?",
                       ].map((suggestion) => (
-                        <button key={suggestion} type="button" onClick={() => void sendMessage(suggestion)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left text-xs leading-5 text-foreground transition hover:border-primary/40 hover:bg-muted/60">
+                        <button key={suggestion} type="button" onClick={() => void sendMessage(suggestion)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#315273] bg-[#153456] px-4 py-3 text-left text-xs leading-5 text-white transition hover:border-sky-300/60 hover:bg-[#1A4169]">
                           <span>{suggestion}</span>
                         </button>
                       ))}
@@ -284,16 +266,16 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
 
                 {messages.map((message, index) => (
                   <div key={index} className={message.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                    <div className={message.role === "user" ? "max-w-[88%] rounded-2xl rounded-br-md bg-primary px-4 py-3 text-sm leading-6 text-primary-foreground" : "max-w-[96%] min-w-0 text-sm leading-7 text-foreground"}>
-                      {message.role === "assistant" && <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground"><img src="/Dipa-icon.webp" alt="" className="h-4 w-4 object-contain" /> Dipa</div>}
+                    <div className={message.role === "user" ? "max-w-[88%] rounded-2xl rounded-br-md border border-sky-300/20 bg-[#1B4A73] px-4 py-3 text-sm leading-6 text-white" : "max-w-[96%] min-w-0 text-sm leading-7 text-white"}>
+                      {message.role === "assistant" && <div className="mb-2 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-wider text-sky-200"><img src="/Dipa-icon.webp" alt="" className="h-4 w-4 object-contain" /> Dipa</div>}
                       <p className="whitespace-pre-wrap break-words">{message.content}</p>
                       {message.role === "assistant" && (
                         <div className="mt-3 flex flex-wrap items-center gap-2">
-                          <button type="button" onClick={() => speaking ? stopSpeaking() : speak(message.content)} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground">
+                          <button type="button" onClick={() => speaking ? stopSpeaking() : speak(message.content)} className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 px-2.5 py-1.5 text-[11px] font-medium text-slate-100 transition hover:bg-white/10 hover:text-white">
                             {speaking ? <Square className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}{speaking ? "Stop audio" : "Listen"}
                           </button>
                           {message.sources?.map((source, sourceIndex) => (
-                            <a key={sourceIndex} href={source.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-[10px] text-muted-foreground hover:text-foreground">
+                            <a key={sourceIndex} href={source.url} target="_blank" rel="noreferrer" className="inline-flex max-w-full items-center gap-1 rounded-lg border border-white/20 px-2.5 py-1.5 text-[10px] text-slate-200 hover:bg-white/10 hover:text-white">
                               <ExternalLink className="h-3 w-3 shrink-0" /><span className="truncate">{source.title}</span>
                             </a>
                           ))}
@@ -304,16 +286,16 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                 ))}
 
                 {busy && (
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-2 text-xs text-slate-200">
                     <img src="/Dipa-icon.webp" alt="" className="h-5 w-5 animate-pulse object-contain" />
                     Dipa is preparing a response…
                   </div>
                 )}
               </div>
 
-              <div className="shrink-0 border-t border-border bg-card/70 px-4 pb-4 pt-3 sm:px-5">
-                {voiceError && <p role="status" className="mb-2 text-xs text-muted-foreground">{voiceError}</p>}
-                <div className="flex items-end gap-2 rounded-2xl border border-border bg-background p-2 shadow-sm transition focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/10">
+              <div className="shrink-0 border-t border-[#294766] bg-[#0B1F3A] px-4 pb-4 pt-3 sm:px-6 sm:pb-5">
+                {voiceError && <p role="status" className="mb-2 text-xs text-sky-100">{voiceError}</p>}
+                <div className="flex items-end gap-2 rounded-2xl border border-[#42617F] bg-[#102B4B] p-2 shadow-inner transition focus-within:border-sky-300/70 focus-within:ring-2 focus-within:ring-sky-300/15">
                   <textarea
                     ref={inputRef}
                     value={input}
@@ -322,16 +304,16 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                     rows={1}
                     placeholder="Talk to Dipa…"
                     aria-label="Message Dipa"
-                    className="max-h-32 min-h-[42px] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-6 text-foreground outline-none placeholder:text-muted-foreground"
+                    className="max-h-32 min-h-[42px] flex-1 resize-y bg-transparent px-2 py-2 text-sm leading-6 text-white outline-none placeholder:text-slate-300"
                   />
-                  <button type="button" onClick={toggleListening} aria-label={listening ? "Stop voice recording" : "Record a voice question"} className={`mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${listening ? "bg-red-500 text-white" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+                  <button type="button" onClick={toggleListening} aria-label={listening ? "Stop voice recording" : "Record a voice question"} className={`mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition ${listening ? "bg-red-500 text-white" : "text-slate-200 hover:bg-white/10 hover:text-white"}`}>
                     {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
                   </button>
-                  <button type="button" disabled={!input.trim() || busy} onClick={() => void sendMessage()} aria-label="Send message" className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40">
+                  <button type="button" disabled={!input.trim() || busy} onClick={() => void sendMessage()} aria-label="Send message" className="mb-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-300 text-[#0B1F3A] transition hover:bg-sky-200 disabled:cursor-not-allowed disabled:opacity-40">
                     <Send className="h-4 w-4" />
                   </button>
                 </div>
-                <p className="mt-2 text-center text-[10px] leading-4 text-muted-foreground">Dipa can make mistakes. Verify important information before acting.</p>
+                <p className="mt-2 text-center text-[10px] leading-4 text-slate-300">Dipa can make mistakes. Verify important information before acting.</p>
               </div>
             </motion.aside>
           </>
