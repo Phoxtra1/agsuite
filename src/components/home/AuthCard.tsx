@@ -33,12 +33,14 @@ export default function AuthCard({
   const { login, register, isLoading } = useAuth();
 
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [displayName, setDisplayName] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [showSwitchHint, setShowSwitchHint] = useState(false);
   const [verifySent, setVerifySent] = useState(false);
 
   const isRegister = authTab === "register";
+  const isWorkspace = product.id === "workspace";
   const loading = isLoading || busy;
 
   const handleSubmit = async () => {
@@ -50,6 +52,10 @@ export default function AuthCard({
     }
 
     if (isRegister) {
+      if (isWorkspace && !displayName.trim()) {
+        setError("Please enter your name for your Workspace account.");
+        return;
+      }
       if (password.length < 8) {
         setError("Password must be at least 8 characters.");
         return;
@@ -63,7 +69,7 @@ export default function AuthCard({
     setBusy(true);
     try {
       if (isRegister) {
-        const result = await register(email.trim(), password, undefined, product.id);
+        const result = await register(email.trim(), password, isWorkspace ? displayName.trim() : undefined, product.id);
         if (result && !result.session) {
           setVerifySent(true);
           return;
@@ -205,6 +211,21 @@ export default function AuthCard({
         )}
 
         <div className="mt-6 space-y-4">
+          {isRegister && isWorkspace && (
+            <div>
+              <label className="text-sm font-medium text-foreground">Full Name</label>
+              <input
+                value={displayName}
+                onChange={(e) => setDisplayName(e.target.value)}
+                className="mt-2 w-full rounded-lg border border-input bg-background text-foreground px-4 py-3 outline-none focus:border-accent focus:ring-1 focus:ring-accent"
+                placeholder="Enter your name"
+                type="text"
+                autoComplete="name"
+                maxLength={100}
+                disabled={loading}
+              />
+            </div>
+          )}
           <div>
             <label className="text-sm font-medium text-foreground">Email Address</label>
             <input

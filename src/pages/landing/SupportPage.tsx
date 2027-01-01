@@ -64,7 +64,7 @@ const SupportPage: FC = () => {
     } catch (e: any) {
       const code = e?.code ? ` [${e.code}]` : "";
       const detail = e?.message ? `: ${e.message}` : "";
-      toast.error(`Failed to submit${code}${detail}. You can also email support@amineva.com.`);
+      toast.error(`Failed to submit${code}${detail}. You can also email rep@amineva.com.`);
     } finally {
       setSending(false);
     }
@@ -102,7 +102,7 @@ const SupportPage: FC = () => {
       <section className="max-w-5xl mx-auto -mt-12 px-6 relative z-20">
         <div className="grid md:grid-cols-3 gap-6">
           {[
-            { icon: Mail, title: "Email Us", desc: "support@amineva.com" },
+            { icon: Mail, title: "Email Us", desc: "rep@amineva.com" },
             { icon: Clock, title: "Response Time", desc: "Within 48 hours" },
             { icon: CheckCircle, title: "We Cover", desc: "All Amineva apps & services" },
           ].map((card, i) => (

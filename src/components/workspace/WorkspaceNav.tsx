@@ -117,7 +117,7 @@ export function WorkspaceNav() {
           <img src={amvLogo} alt="" className="h-9 w-9 rounded-full" />
           <div className="leading-tight flex-1">
             <div className="text-sm font-semibold text-foreground">Workspace</div>
-            <div className="text-[11px] text-muted-foreground">Info Discovery</div>
+            <div className="text-[11px] text-muted-foreground">Productivity Suite</div>
           </div>
           <button
             aria-label="Close menu"

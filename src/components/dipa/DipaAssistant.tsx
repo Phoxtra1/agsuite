@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X, Send, Mic, MicOff, Volume2, Square, ExternalLink } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { loadAppProfile } from "@/lib/auth/appProfile";
 
 type ChatMessage = { role: "user" | "assistant"; content: string; sources?: { title: string; url: string }[] };
 
@@ -23,7 +24,33 @@ function cleanAnswer(value: string): string {
 
 export default function DipaAssistant({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { user } = useAuth();
-  const accountOwnerName = user?.name?.trim() || user?.email?.split("@")[0] || "Account owner";
+  const [workspaceAccountName, setWorkspaceAccountName] = useState("");
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setWorkspaceAccountName("Workspace visitor");
+      return () => { active = false; };
+    }
+
+    const authName = user.name?.trim();
+    const emailName = user.email?.split("@")[0]?.trim();
+    setWorkspaceAccountName(authName && authName !== user.email ? authName : emailName || "Workspace account");
+
+    // Resolve the same Workspace profile used by the Workspace dashboard.
+    // Dipa does not create or assume a separate owner identity.
+    void (async () => {
+      const { data: appId, error } = await (supabase.rpc as any)(
+        "ensure_self_app_access",
+        { _app_slug: "workspace" }
+      );
+      if (error || typeof appId !== "string" || !appId) return;
+      const profile = await loadAppProfile(user.id, appId);
+      const displayName = profile?.display_name?.trim();
+      if (active && displayName) setWorkspaceAccountName(displayName);
+    })().catch(() => undefined);
+
+    return () => { active = false; };
+  }, [user?.id, user?.email, user?.name]);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -233,7 +260,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                       <h2 className="text-base font-semibold text-white">Dipa</h2>
                       <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-200">Ready</span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-slate-300" title={accountOwnerName}>{accountOwnerName}</p>
+                    <p className="mt-0.5 truncate text-xs text-slate-300" title={workspaceAccountName}>{workspaceAccountName}</p>
                   </div>
                 </div>
                 <button type="button" onClick={onClose} aria-label="Close Dipa" className="rounded-lg p-2 text-slate-200 transition hover:bg-white/10 hover:text-white"><X className="h-5 w-5" /></button>

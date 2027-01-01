@@ -17,7 +17,7 @@ type Product = {
 };
 
 const products: Product[] = [
-  { name: "Amineva Workspace", description: "Productivity tools.", group: "Productivity", icon: Sparkles, status: "live", href: "/workspace" },
+  { name: "Amineva Workspace", description: "Create documents, spreadsheets, presentations and forms, then save and organise your work in Amineva Drive.", group: "Productivity", icon: Sparkles, status: "live", href: "/workspace" },
   { name: "DataLens", description: "Data cybersecurity monitoring platform.", group: "Cybersecurity", image: "/datalens.png", status: "locked", href: "https://dl.amineva.com", external: true },
   { name: "Adesua", description: "Learning and practical education.", group: "People", image: "/adesua.png", status: "live", href: "https://as.amineva.com", external: true },
   { name: "Info Solution", description: "Discover information. Access professional services.", group: "Information", icon: Compass, status: "live", href: "https://info.amineva.com", external: true },
