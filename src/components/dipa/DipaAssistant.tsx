@@ -291,7 +291,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                     <span className="font-medium">Dipa reasoning…</span>
                     <span className="ml-1 inline-flex items-center gap-1" aria-hidden="true">
                       {[0, 1, 2].map((dot) => (
-                        <span key={dot} className="h-1.5 w-1.5 animate-bounce rounded-full bg-sky-200" style={{ animationDelay: `${dot * 140}ms` }} />
+                        <span key={dot} className="h-1.5 w-1.5 animate-pulse rounded-full bg-sky-200" style={{ animationDelay: `${dot * 180}ms`, animationDuration: "900ms" }} />
                       ))}
                     </span>
                   </div>
