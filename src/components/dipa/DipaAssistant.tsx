@@ -288,7 +288,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                 {busy && (
                   <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-2xl border border-[#31577F] bg-[#0D2B50] px-4 py-3 text-xs text-sky-100 shadow-sm">
                     <img src="/Dipa-icon.webp" alt="" className="h-5 w-5 animate-pulse object-contain" />
-                    <span className="font-medium">Dipa is applying deeper reasoning…</span>
+                    <span className="font-medium">Dipa reasoning…</span>
                     <span className="ml-1 inline-flex items-center gap-1" aria-hidden="true">
                       {[0, 1, 2].map((dot) => (
                         <span key={dot} className="h-1.5 w-1.5 animate-bounce rounded-full bg-sky-200" style={{ animationDelay: `${dot * 140}ms` }} />
