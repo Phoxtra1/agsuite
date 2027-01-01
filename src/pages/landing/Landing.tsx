@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Menu, X, Settings } from "lucide-react";
+import DipaAssistant from "@/components/dipa/DipaAssistant";
 import amvLogo from "@/assets/amv_global_logo.png";
 import GlobalFooter from "@/components/layout/GlobalFooter";
 
@@ -10,6 +11,7 @@ export default function Landing() {
   const isHome = location.pathname === "/";
   const isAccountPortal = location.pathname === "/payments" || location.pathname === "/switch";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [dipaOpen, setDipaOpen] = useState(false);
   const isSoftwareEnvironment = location.pathname.startsWith("/explore");
   const solutionsLink = "/explore";
 
@@ -26,7 +28,9 @@ export default function Landing() {
               {isSoftwareEnvironment ? (
                 <>
                   <Link to="/explore" className="text-sm font-medium text-muted-foreground transition hover:text-foreground">Solutions</Link>
-                  <Link to="/account-settings" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground"><Settings className="h-4 w-4" /> Settings</Link>
+                  <button type="button" onClick={() => setDipaOpen(true)} className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition hover:text-foreground">
+                    <img src="/Dipa-icon.webp" alt="" className="h-5 w-5 rounded object-contain" /> Talk to Dipa
+                  </button>
                 </>
               ) : (
                 <>
@@ -50,7 +54,9 @@ export default function Landing() {
                   {isSoftwareEnvironment ? (
                     <>
                       <Link to="/explore" onClick={() => setMobileOpen(false)} className="block rounded-lg px-3 py-2.5 text-sm text-foreground hover:bg-accent/10">Solutions</Link>
-                      <Link to="/account-settings" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-foreground hover:bg-accent/10"><Settings className="h-4 w-4" /> Settings</Link>
+                      <button type="button" onClick={() => { setMobileOpen(false); setDipaOpen(true); }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-foreground hover:bg-accent/10">
+                        <img src="/Dipa-icon.webp" alt="" className="h-5 w-5 rounded object-contain" /> Talk to Dipa
+                      </button>
                     </>
                   ) : (
                     <>
@@ -69,7 +75,17 @@ export default function Landing() {
         </header>
       )}
       <Outlet />
+      {isSoftwareEnvironment && (
+        <div className="border-t border-border bg-background">
+          <div className="mx-auto flex max-w-7xl justify-start px-6 py-3">
+            <Link to="/account-settings" className="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition hover:bg-accent/10 hover:text-foreground">
+              <Settings className="h-4 w-4" /> Settings
+            </Link>
+          </div>
+        </div>
+      )}
       {!isHome && <GlobalFooter />}
+      <DipaAssistant open={dipaOpen} onClose={() => setDipaOpen(false)} />
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowLeft, ArrowUpRight, Compass, GraduationCap, Search, X, Sparkles, Lock
 } from "lucide-react";
-import DipaAssistant from "@/components/dipa/DipaAssistant";
 
 type Product = {
   name: string;
@@ -25,7 +24,7 @@ const products: Product[] = [
   { name: "AgroClimate", description: "Agriculture and climate intelligence.", group: "Agriculture", image: "/agroclimate.png", status: "locked", href: "https://agro.amineva.com", external: true },
   { name: "Sikasem", description: "Financial operations and management.", group: "Finance", image: "/sikasem.png", status: "locked", href: "https://ops.amineva.com", external: true },
   { name: "Inventra", description: "Inventory and sales management.", group: "Business", image: "/inventra.png", status: "locked", href: "https://stock.amineva.com", external: true },
-  { name: "DIPA", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "live" },
+  { name: "Dipa", description: "Artificial intelligence.", group: "Intelligence", image: "/Dipa-icon.webp", status: "live", href: "https://ai.amineva.com", external: true },
 ];
 
 const careerOptions: Product[] = [
@@ -77,13 +76,13 @@ function ProductCard({ product, index, showDescription = true, showGroup = false
         {showGroup && <span className="mt-1.5 inline-flex rounded-full border border-border/80 bg-muted/55 px-2 py-0.5 text-[9px] font-medium tracking-wide text-muted-foreground">{product.group}</span>}
       </div>
       <div className="relative mt-auto pt-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-primary/80">
-        {product.status === "locked" ? "Unavailable" : product.name === "DIPA" ? "Talk to Dipa" : "Solution"}
+        {product.status === "locked" ? "Unavailable" : product.name === "Dipa" ? "Open Dipa" : "Solution"}
       </div>
     </motion.article>
   );
 
   if (onClick) {
-    return <button type="button" onClick={onClick} className="block w-full text-left" aria-label={product.name === "DIPA" ? "Talk to Dipa" : `Open ${product.name} solution`}>{content}</button>;
+    return <button type="button" onClick={onClick} className="block w-full text-left" aria-label={`Open ${product.name} solution`}>{content}</button>;
   }
   if (product.status === "locked" || product.status === "coming-soon" || !product.href) {
     return <div aria-label={`${product.name} solution`}>{content}</div>;
@@ -106,7 +105,6 @@ export default function ExplorePage() {
   const { section } = useParams();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("All");
-  const [dipaOpen, setDipaOpen] = useState(false);
   const isCareer = section === "career-education";
 
   const visibleProducts = useMemo(() => products.filter((product) => {
@@ -166,7 +164,7 @@ export default function ExplorePage() {
               {visibleProducts.length ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 lg:gap-4">
                   {visibleProducts.map((product, index) => (
-                    <ProductCard key={product.name} product={product} index={index} showDescription={false} showGroup onClick={product.name === "DIPA" ? () => setDipaOpen((value) => !value) : undefined} />
+                    <ProductCard key={product.name} product={product} index={index} showDescription={false} showGroup />
                   ))}
                 </div>
               ) : (
@@ -179,7 +177,6 @@ export default function ExplorePage() {
             </motion.section>
           )}
         </AnimatePresence>
-        <DipaAssistant open={dipaOpen} onClose={() => setDipaOpen(false)} />
       </div>
     </main>
   );
