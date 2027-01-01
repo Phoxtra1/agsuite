@@ -109,7 +109,11 @@ const SupportPage: FC = () => {
             <motion.div key={card.title} initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} custom={i} className="p-6 rounded-xl border border-border bg-card shadow-lg text-center">
               <card.icon className="h-8 w-8 text-accent mx-auto mb-3" />
               <h3 className="font-semibold text-foreground">{card.title}</h3>
-              <p className="text-sm text-muted-foreground mt-1">{card.desc}</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {card.title === "Email Us" ? (
+                  <a href="mailto:rep@amineva.com" className="hover:text-accent hover:underline">{card.desc}</a>
+                ) : card.desc}
+              </p>
             </motion.div>
           ))}
         </div>
