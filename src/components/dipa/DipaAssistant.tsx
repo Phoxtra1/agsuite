@@ -27,17 +27,11 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
   const [workspaceAccountName, setWorkspaceAccountName] = useState("");
   useEffect(() => {
     let active = true;
-    if (!user?.id) {
-      setWorkspaceAccountName("Workspace visitor");
-      return () => { active = false; };
-    }
+    setWorkspaceAccountName("");
+    if (!user?.id) return () => { active = false; };
 
-    const authName = user.name?.trim();
-    const emailName = user.email?.split("@")[0]?.trim();
-    setWorkspaceAccountName(authName && authName !== user.email ? authName : emailName || "Workspace account");
-
-    // Resolve the same Workspace profile used by the Workspace dashboard.
-    // Dipa does not create or assume a separate owner identity.
+    // Always use the registered name stored in the user's Workspace profile.
+    // Do not substitute an email, platform owner, or visitor label.
     void (async () => {
       const { data: appId, error } = await (supabase.rpc as any)(
         "ensure_self_app_access",
@@ -46,11 +40,13 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
       if (error || typeof appId !== "string" || !appId) return;
       const profile = await loadAppProfile(user.id, appId);
       const displayName = profile?.display_name?.trim();
-      if (active && displayName) setWorkspaceAccountName(displayName);
-    })().catch(() => undefined);
+      if (active) setWorkspaceAccountName(displayName || "");
+    })().catch(() => {
+      if (active) setWorkspaceAccountName("");
+    });
 
     return () => { active = false; };
-  }, [user?.id, user?.email, user?.name]);
+  }, [user?.id]);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [busy, setBusy] = useState(false);
@@ -260,7 +256,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                       <h2 className="text-base font-semibold text-white">Dipa</h2>
                       <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-200">Ready</span>
                     </div>
-                    <p className="mt-0.5 truncate text-xs text-slate-300" title={workspaceAccountName}>{workspaceAccountName}</p>
+                    {workspaceAccountName && <p className="mt-0.5 truncate text-xs text-slate-300" title={workspaceAccountName}>{workspaceAccountName}</p>}
                   </div>
                 </div>
                 <button type="button" onClick={onClose} aria-label="Close Dipa" className="rounded-lg p-2 text-slate-200 transition hover:bg-white/10 hover:text-white"><X className="h-5 w-5" /></button>
