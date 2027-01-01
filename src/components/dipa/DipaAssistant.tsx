@@ -221,16 +221,16 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
               animate={{ x: 0, opacity: 1 }}
               exit={{ x: "100%", opacity: 0 }}
               transition={{ type: "tween", duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-              className="fixed inset-y-0 right-0 z-[80] flex h-[100dvh] w-full max-w-[560px] flex-col overflow-hidden border-l border-[#294766] bg-[#0B1F3A] text-white shadow-2xl"
+              className="fixed inset-y-0 right-0 z-[80] flex h-[100dvh] w-full max-w-[560px] flex-col overflow-hidden border-l border-[#25486D] bg-[#071D3A] text-white shadow-2xl"
             >
-              <header className="flex shrink-0 items-center justify-between border-b border-[#294766] bg-[#0B1F3A] px-5 py-4 sm:px-6">
+              <header className="flex shrink-0 items-center justify-between border-b border-[#1E3D62] bg-[#071D3A] px-5 py-4 sm:px-6">
                 <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-primary/20 bg-card p-1.5">
                     <img src="/Dipa-icon.webp" alt="Dipa" className="h-full w-full object-contain" />
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h2 className="text-base font-semibold text-foreground">Dipa</h2>
+                      <h2 className="text-base font-semibold text-white">Dipa</h2>
                       <span className="rounded-full border border-emerald-300/20 bg-emerald-300/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-200">Ready</span>
                     </div>
                     <p className="mt-0.5 truncate text-xs text-slate-300" title={accountOwnerName}>{accountOwnerName}</p>
@@ -239,10 +239,10 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                 <button type="button" onClick={onClose} aria-label="Close Dipa" className="rounded-lg p-2 text-slate-200 transition hover:bg-white/10 hover:text-white"><X className="h-5 w-5" /></button>
               </header>
 
-              <div ref={listRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-[#0E2747] px-4 py-5 text-white sm:px-6 sm:py-6">
+              <div ref={listRef} className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-[#0A2343] px-4 py-5 text-white sm:px-6 sm:py-6">
                 {messages.length === 0 && (
                   <div className="flex min-h-full flex-col justify-center">
-                    <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#17385B] p-2 shadow-sm">
+                    <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-[#102F53] p-2 shadow-sm">
                       <img src="/Dipa-icon.webp" alt="" className="h-full w-full object-contain" />
                     </div>
                     <div className="text-center">
@@ -256,7 +256,7 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                         "What business problems do your solutions address?",
                         "How can I work with Amineva Global?",
                       ].map((suggestion) => (
-                        <button key={suggestion} type="button" onClick={() => void sendMessage(suggestion)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#315273] bg-[#153456] px-4 py-3 text-left text-xs leading-5 text-white transition hover:border-sky-300/60 hover:bg-[#1A4169]">
+                        <button key={suggestion} type="button" onClick={() => void sendMessage(suggestion)} className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#254B72] bg-[#0F2C50] px-4 py-3 text-left text-xs leading-5 text-white transition hover:border-sky-300/60 hover:bg-[#16406B]">
                           <span>{suggestion}</span>
                         </button>
                       ))}
@@ -286,16 +286,21 @@ export default function DipaAssistant({ open, onClose }: { open: boolean; onClos
                 ))}
 
                 {busy && (
-                  <div className="flex items-center gap-2 text-xs text-slate-200">
+                  <div role="status" aria-live="polite" className="flex items-center gap-3 rounded-2xl border border-[#31577F] bg-[#0D2B50] px-4 py-3 text-xs text-sky-100 shadow-sm">
                     <img src="/Dipa-icon.webp" alt="" className="h-5 w-5 animate-pulse object-contain" />
-                    Dipa is preparing a response…
+                    <span className="font-medium">Dipa is applying deeper reasoning…</span>
+                    <span className="ml-1 inline-flex items-center gap-1" aria-hidden="true">
+                      {[0, 1, 2].map((dot) => (
+                        <span key={dot} className="h-1.5 w-1.5 animate-bounce rounded-full bg-sky-200" style={{ animationDelay: `${dot * 140}ms` }} />
+                      ))}
+                    </span>
                   </div>
                 )}
               </div>
 
-              <div className="shrink-0 border-t border-[#294766] bg-[#0B1F3A] px-4 pb-4 pt-3 sm:px-6 sm:pb-5">
+              <div className="shrink-0 border-t border-[#1E3D62] bg-[#071D3A] px-4 pb-4 pt-3 sm:px-6 sm:pb-5">
                 {voiceError && <p role="status" className="mb-2 text-xs text-sky-100">{voiceError}</p>}
-                <div className="flex items-end gap-2 rounded-2xl border border-[#42617F] bg-[#102B4B] p-2 shadow-inner transition focus-within:border-sky-300/70 focus-within:ring-2 focus-within:ring-sky-300/15">
+                <div className="flex items-end gap-2 rounded-2xl border border-[#35567B] bg-[#0B294B] p-2 shadow-inner transition focus-within:border-sky-300/70 focus-within:ring-2 focus-within:ring-sky-300/15">
                   <textarea
                     ref={inputRef}
                     value={input}
